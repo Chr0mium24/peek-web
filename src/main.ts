@@ -48,6 +48,7 @@ let socketState: "connecting" | "online" | "offline" = "connecting";
 let currentImu: ImuState = emptyImu();
 let settings: DeviceSettings = readLocalSettings();
 let interactionStats: InteractionStats | null = null;
+let screenMode: "home" | "settings" = "home";
 let panelMode: "dashboard" | "settings" = "dashboard";
 let lastImuSendAt = 0;
 let pressStartedAt = 0;
@@ -77,7 +78,7 @@ refs.hardwareButton.addEventListener("pointerdown", () => {
 refs.hardwareButton.addEventListener("pointerup", () => {
   refs.hardwareButton.classList.remove("is-pressing");
   const press = Date.now() - pressStartedAt > 650 ? "long" : "short";
-  toggleSettingsMode();
+  toggleScreenMode();
   if (send({ type: "button", slot, press, at: Date.now(), motorStrength: settings.motorStrength })) {
     suppressNextMotorPulse(slot);
   }
@@ -419,7 +420,7 @@ function syncUi() {
   refs.petStage.dataset.mood = activePet.mood;
   refs.screen.dataset.online = String(localOnline);
   refs.screen.dataset.peerOnline = String(peerOnline);
-  refs.screen.dataset.mode = panelMode;
+  refs.screen.dataset.mode = screenMode;
   refs.screen.dataset.poseAlert = String(
     Math.max(Math.abs(activeImu.pitch), Math.abs(activeImu.roll)) >= settings.sensorThresholdDeg
   );
@@ -430,14 +431,15 @@ function syncUi() {
 
   renderPanelMode();
   renderSettingsControls(settings);
+  renderScreenSettings(settings, interactionStats);
   renderInteractionStats(interactionStats);
   renderUrls(snapshot?.lanUrls ?? [window.location.origin]);
   refreshIcons();
 }
 
-function toggleSettingsMode() {
-  panelMode = panelMode === "settings" ? "dashboard" : "settings";
-  if (panelMode === "settings") {
+function toggleScreenMode() {
+  screenMode = screenMode === "settings" ? "home" : "settings";
+  if (screenMode === "settings") {
     void loadInteractionStats();
   }
   syncUi();
@@ -451,7 +453,30 @@ function renderPanelMode() {
   refs.settingsTab.classList.toggle("is-active", isSettings);
   refs.dashboardTab.setAttribute("aria-selected", String(!isSettings));
   refs.settingsTab.setAttribute("aria-selected", String(isSettings));
-  refs.hardwareButton.classList.toggle("is-settings-mode", isSettings);
+  refs.hardwareButton.classList.toggle("is-settings-mode", screenMode === "settings");
+}
+
+function renderScreenSettings(nextSettings: DeviceSettings, stats: InteractionStats | null) {
+  refs.screenSettingsPage.hidden = screenMode !== "settings";
+  refs.screenDailyTotal.textContent = stats ? String(stats.today.total) : "--";
+  refs.screenWeekTotal.textContent = stats ? String(stats.week.total) : "--";
+  refs.screenSleepWindow.textContent = `${minutesToTimeInput(nextSettings.sleepStartMinutes)}-${minutesToTimeInput(
+    nextSettings.sleepEndMinutes
+  )}`;
+  refs.screenThresholdValue.textContent = `${Math.round(nextSettings.sensorThresholdDeg)}°`;
+  refs.screenMotorValue.textContent = `${Math.round(nextSettings.motorStrength * 100)}%`;
+
+  if (!stats) {
+    refs.screenDailyChart.replaceChildren();
+    return;
+  }
+
+  renderBarChart(
+    refs.screenDailyChart,
+    stats.today.buckets,
+    (bucket) => bucket.count,
+    (bucket) => `${timeLabel(bucket.bucketStart)} ${bucket.count}`
+  );
 }
 
 function renderSettingsControls(nextSettings: DeviceSettings) {

@@ -48,6 +48,29 @@ export function appTemplate() {
                   </div>
                 </div>
               </div>
+
+              <div class="screen-settings-page" id="screen-settings-page" aria-label="屏幕设置页">
+                <div class="screen-settings-header">
+                  <span>${icon("settings")}</span>
+                  <strong id="screen-daily-total">--</strong>
+                  <strong id="screen-week-total">--</strong>
+                </div>
+                <div class="screen-settings-chart" id="screen-daily-chart" aria-label="屏幕今日互动图表"></div>
+                <div class="screen-settings-grid">
+                  <div class="screen-setting-item">
+                    <span>${icon("clock-3")}</span>
+                    <strong id="screen-sleep-window">--</strong>
+                  </div>
+                  <div class="screen-setting-item">
+                    <span>${icon("activity")}</span>
+                    <strong id="screen-threshold-value">--</strong>
+                  </div>
+                  <div class="screen-setting-item">
+                    <span>${icon("vibrate")}</span>
+                    <strong id="screen-motor-value">--</strong>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -71,7 +94,7 @@ export function appTemplate() {
             ${icon("activity")}<span>状态</span>
           </button>
           <button class="panel-tab" id="settings-tab" type="button" role="tab" aria-selected="false">
-            ${icon("settings")}<span>设置</span>
+            ${icon("settings")}<span>调试</span>
           </button>
         </div>
 

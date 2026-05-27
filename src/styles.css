@@ -232,6 +232,13 @@ svg {
   transform: translate(-50%, 0);
 }
 
+.screen[data-mode="settings"] .pet-stage,
+.screen[data-mode="settings"] .screen-status-row {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.96);
+}
+
 .pet-stage {
   position: relative;
   z-index: 2;
@@ -244,7 +251,9 @@ svg {
   transform: perspective(520px) translate(var(--tilt-x), var(--tilt-y))
     rotateX(var(--tilt-rx)) rotateY(var(--tilt-ry));
   transform-style: preserve-3d;
-  transition: transform 160ms ease;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
 }
 
 .pet-gif {
@@ -276,6 +285,9 @@ svg {
   gap: 10px;
   min-width: 0;
   padding: 0 30px;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
 }
 
 .status-side {
@@ -338,6 +350,113 @@ svg {
 .screen-weather-chip svg {
   color: var(--amber);
   font-size: 18px;
+}
+
+.screen-settings-page {
+  position: absolute;
+  z-index: 4;
+  inset: 74px 58px 52px;
+  display: grid;
+  grid-template-rows: 36px minmax(64px, 1fr) auto;
+  gap: 12px;
+  color: #eaf6f5;
+}
+
+.screen-settings-page[hidden] {
+  display: none;
+}
+
+.screen-settings-header {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.screen-settings-header span,
+.screen-setting-item span {
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(234, 246, 245, 0.14);
+  border-radius: 50%;
+  background: rgba(234, 246, 245, 0.08);
+  color: rgba(234, 246, 245, 0.78);
+}
+
+.screen-settings-header span {
+  width: 36px;
+  height: 36px;
+}
+
+.screen-settings-header strong {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border: 1px solid rgba(97, 183, 232, 0.18);
+  border-radius: 999px;
+  background: rgba(97, 183, 232, 0.1);
+  color: var(--cyan);
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.screen-settings-header strong:last-child {
+  border-color: rgba(73, 192, 155, 0.18);
+  background: rgba(73, 192, 155, 0.1);
+  color: var(--mint);
+}
+
+.screen-settings-chart {
+  display: flex;
+  align-items: end;
+  gap: 1px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 8px;
+  border: 1px solid rgba(234, 246, 245, 0.1);
+  border-radius: 8px;
+  background: rgba(234, 246, 245, 0.06);
+}
+
+.screen-settings-chart span {
+  flex: 1 1 0;
+  min-width: 1px;
+  border-radius: 999px 999px 0 0;
+  background: var(--cyan);
+}
+
+.screen-settings-chart span[data-empty="true"] {
+  background: rgba(234, 246, 245, 0.12);
+}
+
+.screen-settings-grid {
+  display: grid;
+  gap: 7px;
+}
+
+.screen-setting-item {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.screen-setting-item span {
+  width: 30px;
+  height: 30px;
+  color: var(--amber);
+}
+
+.screen-setting-item strong {
+  min-width: 0;
+  color: rgba(234, 246, 245, 0.88);
+  font-size: 14px;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hardware-button {
@@ -868,6 +987,10 @@ input[type="range"] {
   .screen {
     padding: 42px 46px 40px;
   }
+
+  .screen-settings-page {
+    inset: 64px 48px 46px;
+  }
 }
 
 @media (max-width: 500px) {
@@ -888,6 +1011,35 @@ input[type="range"] {
   .screen {
     grid-template-rows: minmax(0, 1fr) 70px;
     padding: 32px 30px 32px;
+  }
+
+  .screen-settings-page {
+    inset: 50px 38px 42px;
+    grid-template-rows: 32px minmax(54px, 1fr) auto;
+    gap: 9px;
+  }
+
+  .screen-settings-header {
+    grid-template-columns: 32px 1fr 1fr;
+  }
+
+  .screen-settings-header span,
+  .screen-settings-header strong {
+    height: 32px;
+    font-size: 16px;
+  }
+
+  .screen-settings-header span {
+    width: 32px;
+  }
+
+  .screen-setting-item {
+    grid-template-columns: 28px 1fr;
+  }
+
+  .screen-setting-item span {
+    width: 28px;
+    height: 28px;
   }
 
   .edge-battery-rings {
