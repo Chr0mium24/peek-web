@@ -10,6 +10,7 @@ import {
   type PetDevice,
   type PressKind
 } from "../src/shared";
+import { getSettings } from "./database";
 
 export const pets: Record<DeviceSlot, PetDevice> = {
   A: createPet("A", "Nemu"),
@@ -72,6 +73,7 @@ export function handleButton(slot: DeviceSlot, press: PressKind) {
   const pet = pets[slot];
   const peer = pets[otherSlot(slot)];
   const now = Date.now();
+  const motorStrength = getSettings().motorStrength;
 
   pet.wakeCountToday += 1;
   pet.lastWakeAt = now;
@@ -79,12 +81,14 @@ export function handleButton(slot: DeviceSlot, press: PressKind) {
   pet.lastAction = press === "long" ? "被安抚" : "发出呼唤";
   pet.updatedAt = now;
   pet.motor.active = true;
+  pet.motor.strength = motorStrength;
   pet.motor.pulses += 1;
   pet.motor.lastPulseAt = now;
 
   peer.mood = "remote";
   peer.lastAction = "收到呼唤";
   peer.motor.active = true;
+  peer.motor.strength = motorStrength;
   peer.motor.pulses += 1;
   peer.motor.lastPulseAt = now;
   peer.updatedAt = now;
@@ -117,4 +121,3 @@ export function clearExpiredMotorState() {
     }
   }
 }
-

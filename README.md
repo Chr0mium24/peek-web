@@ -12,6 +12,8 @@ bun run start
 
 Open the LAN URL printed by the server on desktop or mobile. Use slot `A` on one device and slot `B` on the other.
 
+On a phone, tap the IMU phone button to grant motion access. Button presses call the browser Vibration API locally, and remote motor pulses vibrate the paired phone when the browser supports `navigator.vibrate`.
+
 If Bun is not installed globally yet, prefix the commands with `npx`, for example `npx bun run start`.
 
 Set an initial weather city with:

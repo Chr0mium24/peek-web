@@ -17,6 +17,7 @@ import { appTemplate } from "./template";
 import {
   clamp,
   defaultDeviceSettings,
+  deviceSlots,
   emptyImu,
   isDeviceSlot,
   otherSlot,
@@ -52,6 +53,8 @@ let lastImuSendAt = 0;
 let pressStartedAt = 0;
 let motionEnabled = false;
 let settingsPatchTimer: number | undefined;
+const lastSeenMotorPulses: Record<DeviceSlot, number | null> = { A: null, B: null };
+const suppressedLocalPulses: Record<DeviceSlot, number> = { A: 0, B: 0 };
 
 document.querySelectorAll<HTMLButtonElement>("[data-slot]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -75,8 +78,10 @@ refs.hardwareButton.addEventListener("pointerup", () => {
   refs.hardwareButton.classList.remove("is-pressing");
   const press = Date.now() - pressStartedAt > 650 ? "long" : "short";
   toggleSettingsMode();
-  send({ type: "button", slot, press, at: Date.now() });
-  vibrateForCurrentStrength();
+  if (send({ type: "button", slot, press, at: Date.now() })) {
+    suppressNextMotorPulse(slot);
+  }
+  vibrateForStrength(settings.motorStrength);
   window.setTimeout(loadInteractionStats, 180);
 });
 
@@ -169,8 +174,10 @@ refs.motionButton.addEventListener("click", enableMotion);
 
 refs.motorPulse.addEventListener("click", () => {
   const strength = Number(refs.motorStrength.value) / 100;
-  send({ type: "motor", slot, strength, active: true });
-  vibrateForCurrentStrength();
+  if (send({ type: "motor", slot, strength, active: true })) {
+    suppressNextMotorPulse(slot);
+  }
+  vibrateForStrength(strength);
 });
 
 refs.motorStrength.addEventListener("input", () => {
@@ -197,6 +204,10 @@ refs.motorDefaultRange.addEventListener("input", () => {
   queueSettingsPatch({ motorStrength: strength });
 });
 
+window.addEventListener("beforeunload", () => {
+  navigator.vibrate?.(0);
+});
+
 connect();
 syncUi();
 refreshIcons();
@@ -217,6 +228,7 @@ function connect() {
   socket.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data)) as ServerMessage;
     if (message.type === "snapshot") {
+      handleMotorFeedback(message);
       snapshot = message;
       const pet = message.pets[slot];
       currentImu = pet.imu;
@@ -242,10 +254,11 @@ function hello() {
 
 function send(message: ClientMessage) {
   if (!socket || socket.readyState !== WebSocket.OPEN) {
-    return;
+    return false;
   }
 
   socket.send(JSON.stringify(message));
+  return true;
 }
 
 function sendImu() {
@@ -257,8 +270,33 @@ function sendImu() {
   send({ type: "imu", slot, imu: currentImu });
 }
 
+function handleMotorFeedback(message: SnapshotMessage) {
+  const activePet = message.pets[slot];
+  const previous = lastSeenMotorPulses[slot];
+
+  for (const deviceSlot of deviceSlots) {
+    lastSeenMotorPulses[deviceSlot] = message.pets[deviceSlot].motor.pulses;
+  }
+
+  if (previous === null || activePet.motor.pulses <= previous || !activePet.motor.active) {
+    return;
+  }
+
+  if (suppressedLocalPulses[slot] > 0) {
+    suppressedLocalPulses[slot] -= 1;
+    return;
+  }
+
+  vibrateForStrength(activePet.motor.strength);
+}
+
+function suppressNextMotorPulse(targetSlot: DeviceSlot) {
+  suppressedLocalPulses[targetSlot] += 1;
+}
+
 async function enableMotion() {
   if (!("DeviceOrientationEvent" in window)) {
+    refs.imuSource.textContent = "no imu";
     return;
   }
 
@@ -269,6 +307,7 @@ async function enableMotion() {
   if (orientationApi.requestPermission) {
     const result = await orientationApi.requestPermission();
     if (result !== "granted") {
+      refs.imuSource.textContent = "denied";
       return;
     }
   }
@@ -280,6 +319,7 @@ async function enableMotion() {
 
   motionEnabled = true;
   refs.motionButton.classList.add("is-active");
+  refs.imuSource.textContent = "phone";
 }
 
 function handleOrientation(event: DeviceOrientationEvent) {
@@ -576,11 +616,12 @@ function renderUrls(urls: string[]) {
   );
 }
 
-function vibrateForCurrentStrength() {
-  const pet = snapshot?.pets[slot];
-  const strength = pet?.motor.strength ?? settings.motorStrength;
+function vibrateForStrength(strength: number) {
   const duration = Math.round(35 + strength * 160);
-  navigator.vibrate?.(duration);
+  const supported = navigator.vibrate?.(duration) ?? false;
+  if (!supported && refs.motorState.textContent !== "震动") {
+    refs.motorState.textContent = "不支持";
+  }
 }
 
 function minutesToTimeInput(minutes: number) {
