@@ -60,7 +60,7 @@ export interface SnapshotMessage {
   type: "snapshot";
   serverTime: number;
   pets: Record<DeviceSlot, PetDevice>;
-  weather: WeatherState;
+  weather: Record<DeviceSlot, WeatherState>;
   connections: Record<DeviceSlot, number>;
   lanUrls: string[];
 }

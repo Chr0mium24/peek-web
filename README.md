@@ -31,7 +31,7 @@ PEEK_CITY=Shenzhen bun run start
 ## API
 
 - `GET /api/session`: current pair snapshot.
-- `POST /api/config/city`: body `{ "city": "Shenzhen" }`; updates the backend weather city and broadcasts the new snapshot.
+- `POST /api/config/city`: body `{ "slot": "A", "city": "Shenzhen" }`; updates that device slot's weather city and broadcasts the new snapshot.
 
 ## Structure
 

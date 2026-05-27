@@ -1,5 +1,6 @@
 import { broadcastSnapshot, snapshot } from "./session";
 import { refreshWeather, setWeatherError } from "./weather";
+import { isDeviceSlot } from "../src/shared";
 
 export async function handleApiRequest(req: Request, url: URL): Promise<Response | null> {
   if (url.pathname === "/api/health") {
@@ -35,17 +36,30 @@ async function handleCityConfig(req: Request) {
   }
 
   const city = typeof body === "object" && body && "city" in body ? String(body.city) : "";
+  const slotValue = typeof body === "object" && body && "slot" in body ? String(body.slot) : "A";
+
+  if (!isDeviceSlot(slotValue)) {
+    return Response.json(
+      {
+        error: {
+          code: "INVALID_SLOT",
+          message: "slot 需要是 A 或 B"
+        }
+      },
+      { status: 400 }
+    );
+  }
 
   try {
-    await refreshWeather(city, broadcastSnapshot);
+    await refreshWeather(slotValue, city, broadcastSnapshot);
   } catch (error) {
-    setWeatherError(city, error, broadcastSnapshot);
+    setWeatherError(slotValue, city, error, broadcastSnapshot);
 
     return Response.json(
       {
         error: {
           code: "WEATHER_LOOKUP_FAILED",
-          message: snapshot().weather.message
+          message: snapshot().weather[slotValue].message
         }
       },
       { status: 422 }
@@ -54,4 +68,3 @@ async function handleCityConfig(req: Request) {
 
   return Response.json({ data: snapshot() });
 }
-

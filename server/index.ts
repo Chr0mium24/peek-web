@@ -6,10 +6,13 @@ import { handleApiRequest } from "./routes";
 import { broadcastSnapshot } from "./session";
 import { serveStatic } from "./static";
 import type { ClientData } from "./types";
-import { getWeather, tryRefreshWeather } from "./weather";
+import { getWeatherForSlot, tryRefreshWeather } from "./weather";
 import { websocketHandlers } from "./websocket";
+import { deviceSlots } from "../src/shared";
 
-void tryRefreshWeather(defaultCity, broadcastSnapshot);
+for (const slot of deviceSlots) {
+  void tryRefreshWeather(slot, defaultCity, broadcastSnapshot);
+}
 
 setInterval(() => {
   clearExpiredMotorState();
@@ -17,7 +20,9 @@ setInterval(() => {
 }, 1000);
 
 setInterval(() => {
-  void tryRefreshWeather(getWeather().city, broadcastSnapshot);
+  for (const slot of deviceSlots) {
+    void tryRefreshWeather(slot, getWeatherForSlot(slot).city, broadcastSnapshot);
+  }
 }, 15 * 60 * 1000);
 
 Bun.serve<ClientData>({
@@ -50,4 +55,3 @@ console.log(`Peek server listening on ${port}`);
 for (const url of lanUrls(port)) {
   console.log(url);
 }
-

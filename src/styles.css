@@ -119,12 +119,12 @@ svg {
   --pet-rotate: 0deg;
   position: relative;
   display: grid;
-  grid-template-rows: 58px minmax(0, 1fr) 70px;
+  grid-template-rows: minmax(0, 1fr) 76px;
   width: 100%;
   height: 100%;
   overflow: hidden;
   border-radius: 50%;
-  padding: 44px 58px 42px;
+  padding: 54px 58px 42px;
   background: var(--screen);
   color: #eaf6f5;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
@@ -139,106 +139,62 @@ svg {
   pointer-events: none;
 }
 
-.edge-battery {
+.sr-only {
   position: absolute;
-  z-index: 3;
-  top: 22%;
-  bottom: 18%;
-  width: 10px;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  border: 1px solid rgba(234, 246, 245, 0.16);
-  border-radius: 999px;
-  background: rgba(234, 246, 245, 0.08);
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
-.edge-battery--local {
-  left: 28px;
-}
-
-.edge-battery--peer {
-  right: 28px;
-}
-
-.edge-battery span {
+.edge-battery-rings {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  display: block;
-  width: 100%;
-  height: 0;
-  border-radius: inherit;
-  background: var(--mint);
-  box-shadow: 0 -4px 14px rgba(73, 192, 155, 0.32);
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  pointer-events: none;
+}
+
+.edge-battery-track,
+.edge-battery-fill {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 2.1;
+}
+
+.edge-battery-track {
+  stroke: rgba(234, 246, 245, 0.11);
+}
+
+.edge-battery-fill {
+  stroke: var(--mint);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  filter: drop-shadow(0 0 5px rgba(73, 192, 155, 0.42));
   transition:
-    height 200ms ease,
-    background 180ms ease,
-    box-shadow 180ms ease;
+    stroke-dashoffset 220ms ease,
+    stroke 180ms ease,
+    filter 180ms ease;
 }
 
-.edge-battery span[data-level="mid"] {
-  background: var(--amber);
-  box-shadow: 0 -4px 14px rgba(243, 189, 78, 0.3);
+.edge-battery-fill[data-level="mid"] {
+  stroke: var(--amber);
+  filter: drop-shadow(0 0 5px rgba(243, 189, 78, 0.4));
 }
 
-.edge-battery span[data-level="low"] {
-  background: var(--accent);
-  box-shadow: 0 -4px 14px rgba(240, 106, 77, 0.34);
-}
-
-.screen-topline,
-.screen-status-row {
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 0;
-}
-
-.screen-topline {
-  align-self: center;
-  padding: 0 34px;
-}
-
-.screen-slot {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  min-width: 36px;
-  height: 30px;
-  border: 1px solid rgba(234, 246, 245, 0.13);
-  border-radius: 999px;
-  background: rgba(234, 246, 245, 0.06);
-  color: rgba(234, 246, 245, 0.72);
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.screen-slot::before {
-  position: absolute;
-  top: 6px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(234, 246, 245, 0.24);
-  content: "";
-}
-
-.screen-slot--local::before {
-  right: 6px;
-}
-
-.screen-slot--peer::before {
-  left: 6px;
-}
-
-.screen-slot[data-online="true"]::before {
-  background: var(--mint);
-  box-shadow: 0 0 10px rgba(73, 192, 155, 0.55);
+.edge-battery-fill[data-level="low"] {
+  stroke: var(--accent);
+  filter: drop-shadow(0 0 5px rgba(240, 106, 77, 0.44));
 }
 
 .pet-stage {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   align-self: center;
   justify-self: center;
   display: grid;
@@ -273,25 +229,34 @@ svg {
 }
 
 .screen-status-row {
+  z-index: 4;
   align-self: center;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  padding: 0 32px;
+  min-width: 0;
+  padding: 0 30px;
+}
+
+.status-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.status-side--local {
+  justify-content: flex-start;
+}
+
+.status-side--peer {
+  justify-content: flex-end;
 }
 
 .status-cell {
   display: flex;
   align-items: center;
   min-width: 0;
-}
-
-.status-cell--local {
-  justify-content: flex-start;
-}
-
-.status-cell--peer {
-  justify-content: flex-end;
 }
 
 .status-cell strong {
@@ -308,7 +273,7 @@ svg {
   line-height: 1;
 }
 
-.status-cell--peer strong {
+.status-side--peer .status-cell strong {
   border-color: rgba(73, 192, 155, 0.22);
   background: rgba(73, 192, 155, 0.1);
   color: var(--mint);
@@ -319,9 +284,9 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-width: 78px;
+  min-width: 72px;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid rgba(243, 189, 78, 0.22);
   border-radius: 999px;
   background: rgba(243, 189, 78, 0.11);
@@ -463,8 +428,15 @@ h2 svg {
 
 .city-form {
   display: grid;
-  grid-template-columns: 1fr 42px;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
   gap: 8px;
+}
+
+.city-form > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 850;
 }
 
 .city-form input {
@@ -515,6 +487,11 @@ h2 svg {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #ffffff;
+}
+
+.weather-readout--peer .weather-large {
+  background: rgba(73, 192, 155, 0.12);
+  color: #14775f;
 }
 
 .weather-large {
@@ -703,14 +680,6 @@ input[type="range"] {
   .screen {
     padding: 42px 46px 40px;
   }
-
-  .edge-battery--local {
-    left: 24px;
-  }
-
-  .edge-battery--peer {
-    right: 24px;
-  }
 }
 
 @media (max-width: 500px) {
@@ -729,35 +698,30 @@ input[type="range"] {
   }
 
   .screen {
-    grid-template-rows: 44px minmax(0, 1fr) 58px;
+    grid-template-rows: minmax(0, 1fr) 70px;
     padding: 32px 30px 32px;
   }
 
-  .edge-battery {
-    top: 24%;
-    bottom: 20%;
-    width: 8px;
-  }
-
-  .edge-battery--local {
-    left: 18px;
-  }
-
-  .edge-battery--peer {
-    right: 18px;
-  }
-
-  .screen-topline {
-    padding: 0 26px;
+  .edge-battery-rings {
+    top: 6px;
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
   }
 
   .pet-stage {
-    width: 64%;
+    width: 60%;
   }
 
   .screen-status-row {
-    gap: 8px;
-    padding: 0 18px;
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  .status-side {
+    gap: 6px;
   }
 
   .status-cell strong {
@@ -767,9 +731,9 @@ input[type="range"] {
   }
 
   .screen-weather-chip {
-    min-width: 68px;
+    min-width: 62px;
     height: 32px;
-    padding: 0 10px;
+    padding: 0 8px;
     font-size: 12px;
   }
 

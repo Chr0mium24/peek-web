@@ -1,4 +1,4 @@
-import { emptyWeather, type WeatherState } from "../src/shared";
+import { deviceSlots, emptyWeather, type DeviceSlot, type WeatherState } from "../src/shared";
 
 interface GeocodingResult {
   name: string;
@@ -21,31 +21,50 @@ interface ForecastResponse {
 
 type ChangeHandler = () => void;
 
-let weather: WeatherState = emptyWeather();
+let weather: Record<DeviceSlot, WeatherState> = {
+  A: emptyWeather(),
+  B: emptyWeather()
+};
 
-export function getWeather() {
+export function getWeather(): Record<DeviceSlot, WeatherState> {
   return weather;
 }
 
-export function setWeatherError(city: string, error: unknown, onChange: ChangeHandler) {
+export function getWeatherForSlot(slot: DeviceSlot) {
+  return weather[slot];
+}
+
+export function setWeatherError(
+  slot: DeviceSlot,
+  city: string,
+  error: unknown,
+  onChange: ChangeHandler
+) {
   weather = {
     ...weather,
-    city,
-    status: "error",
-    message: error instanceof Error ? error.message : "天气更新失败"
+    [slot]: {
+      ...weather[slot],
+      city,
+      status: "error",
+      message: error instanceof Error ? error.message : "天气更新失败"
+    }
   };
   onChange();
 }
 
-export async function tryRefreshWeather(city: string, onChange: ChangeHandler) {
+export async function tryRefreshWeather(slot: DeviceSlot, city: string, onChange: ChangeHandler) {
   try {
-    await refreshWeather(city, onChange);
+    await refreshWeather(slot, city, onChange);
   } catch (error) {
-    setWeatherError(city, error, onChange);
+    setWeatherError(slot, city, error, onChange);
   }
 }
 
-export async function refreshWeather(city: string, onChange: ChangeHandler) {
+export async function refreshAllWeather(city: string, onChange: ChangeHandler) {
+  await Promise.all(deviceSlots.map((slot) => refreshWeather(slot, city, onChange)));
+}
+
+export async function refreshWeather(slot: DeviceSlot, city: string, onChange: ChangeHandler) {
   const nextCity = city.trim();
   if (nextCity.length < 2) {
     throw new Error("城市名至少需要 2 个字符");
@@ -53,10 +72,13 @@ export async function refreshWeather(city: string, onChange: ChangeHandler) {
 
   weather = {
     ...weather,
-    city: nextCity,
-    displayName: nextCity,
-    status: "loading",
-    message: null
+    [slot]: {
+      ...weather[slot],
+      city: nextCity,
+      displayName: nextCity,
+      status: "loading",
+      message: null
+    }
   };
   onChange();
 
@@ -95,18 +117,21 @@ export async function refreshWeather(city: string, onChange: ChangeHandler) {
   const condition = conditionFromCode(weatherCode);
 
   weather = {
-    city: nextCity,
-    displayName: location.name,
-    country: location.country_code ?? "",
-    latitude: location.latitude,
-    longitude: location.longitude,
-    temperatureC,
-    weatherCode,
-    condition: condition.condition,
-    icon: condition.icon,
-    status: "ready",
-    message: null,
-    updatedAt: Date.now()
+    ...weather,
+    [slot]: {
+      city: nextCity,
+      displayName: location.name,
+      country: location.country_code ?? "",
+      latitude: location.latitude,
+      longitude: location.longitude,
+      temperatureC,
+      weatherCode,
+      condition: condition.condition,
+      icon: condition.icon,
+      status: "ready",
+      message: null,
+      updatedAt: Date.now()
+    }
   };
   onChange();
 }
@@ -142,4 +167,3 @@ function conditionFromCode(code: number | null): Pick<WeatherState, "condition" 
 
   return { condition: "天气", icon: "unknown" };
 }
-

@@ -20,6 +20,7 @@ import {
   isDeviceSlot,
   otherSlot,
   type ClientMessage,
+  type DeviceSlot,
   type ImuState,
   type PetDevice,
   type ServerMessage,
@@ -74,35 +75,55 @@ refs.hardwareButton.addEventListener("pointercancel", () => {
   refs.hardwareButton.classList.remove("is-pressing");
 });
 
-refs.cityForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const city = refs.cityInput.value.trim();
-  if (!city) {
-    return;
-  }
+bindCityForm(refs.cityForm, refs.localCityInput, refs.localCitySubmit, () => slot, "自己");
+bindCityForm(
+  refs.peerCityForm,
+  refs.peerCityInput,
+  refs.peerCitySubmit,
+  () => otherSlot(slot),
+  "对方"
+);
 
-  refs.citySubmit.disabled = true;
-  refs.weatherState.textContent = "更新中";
-
-  try {
-    const response = await fetch("/api/config/city", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ city })
-    });
-    const body = (await response.json()) as { data?: SnapshotMessage; error?: { message?: string } };
-    if (!response.ok) {
-      refs.weatherState.textContent = body.error?.message ?? "失败";
+function bindCityForm(
+  form: HTMLFormElement,
+  input: HTMLInputElement,
+  submit: HTMLButtonElement,
+  targetSlot: () => DeviceSlot,
+  owner: "自己" | "对方"
+) {
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const city = input.value.trim();
+    if (!city) {
       return;
     }
-    if (body.data) {
-      snapshot = body.data;
-      syncUi();
+
+    submit.disabled = true;
+    refs.weatherState.textContent = `${owner}更新中`;
+
+    try {
+      const response = await fetch("/api/config/city", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city, slot: targetSlot() })
+      });
+      const body = (await response.json()) as {
+        data?: SnapshotMessage;
+        error?: { message?: string };
+      };
+      if (!response.ok) {
+        refs.weatherState.textContent = body.error?.message ?? "失败";
+        return;
+      }
+      if (body.data) {
+        snapshot = body.data;
+        syncUi();
+      }
+    } finally {
+      submit.disabled = false;
     }
-  } finally {
-    refs.citySubmit.disabled = false;
-  }
-});
+  });
+}
 
 refs.pitchRange.addEventListener("input", () => {
   currentImu = {
@@ -254,34 +275,34 @@ function syncUi() {
   const activePet = pet ?? fallbackPet(slot, currentImu);
   const peerPet = peer ?? fallbackPet(peerSlot, emptyImu());
   const activeImu = activePet.imu;
-  const weather = snapshot?.weather;
+  const localWeather = snapshot?.weather[slot];
+  const peerWeather = snapshot?.weather[peerSlot];
   const localOnline = snapshot ? snapshot.connections[slot] > 0 : false;
   const peerOnline = snapshot ? snapshot.connections[peerSlot] > 0 : false;
 
   refs.petGif.src = petGifUrl(activePet.mood, activeImu);
   refs.petGif.alt = activePet.name;
-  refs.screenLocalSlot.textContent = slot;
-  refs.screenPeerSlot.textContent = peerSlot;
-  refs.screenLocalSlot.dataset.online = String(localOnline);
-  refs.screenPeerSlot.dataset.online = String(peerOnline);
   refs.localWake.textContent = String(activePet.wakeCountToday);
   refs.peerWake.textContent = String(peerPet.wakeCountToday);
-  refs.screenWeatherIcon.innerHTML = icon(weatherIconName(weather?.icon ?? "unknown"));
-  refs.screenTemp.textContent = formatTemperature(weather);
-  renderEdgeBattery(activePet, refs.screenLocalBattery);
-  renderEdgeBattery(peerPet, refs.screenPeerBattery);
+  refs.screenLocalWeatherIcon.innerHTML = icon(weatherIconName(localWeather?.icon ?? "unknown"));
+  refs.screenPeerWeatherIcon.innerHTML = icon(weatherIconName(peerWeather?.icon ?? "unknown"));
+  refs.screenLocalTemp.textContent = formatTemperature(localWeather);
+  refs.screenPeerTemp.textContent = formatTemperature(peerWeather);
+  renderEdgeBattery(activePet, refs.screenLocalBattery, refs.screenLocalBatteryLabel, "自己");
+  renderEdgeBattery(peerPet, refs.screenPeerBattery, refs.screenPeerBatteryLabel, "对方");
 
   refs.statusChip.innerHTML = `${icon(socketState === "online" ? "wifi" : "wifi-off")}<span>${statusText(socketState)}</span>`;
   refs.statusChip.dataset.state = socketState;
 
-  if (document.activeElement !== refs.cityInput && weather?.city) {
-    refs.cityInput.value = weather.city;
+  if (document.activeElement !== refs.localCityInput && localWeather?.city) {
+    refs.localCityInput.value = localWeather.city;
   }
-  refs.weatherState.textContent = weatherStateLabel(weather);
-  refs.weatherLarge.innerHTML = icon(weatherIconName(weather?.icon ?? "unknown"));
-  refs.weatherTemp.textContent = formatTemperature(weather);
-  refs.weatherCity.textContent = weather?.displayName ?? "城市";
-  refs.weatherCondition.textContent = weather?.condition ?? "--";
+  if (document.activeElement !== refs.peerCityInput && peerWeather?.city) {
+    refs.peerCityInput.value = peerWeather.city;
+  }
+  refs.weatherState.textContent = `${weatherStateLabel(localWeather)} / ${weatherStateLabel(peerWeather)}`;
+  renderWeather(localWeather, refs.localWeatherLarge, refs.localWeatherTemp, refs.localWeatherCity, refs.localWeatherCondition);
+  renderWeather(peerWeather, refs.peerWeatherLarge, refs.peerWeatherTemp, refs.peerWeatherCity, refs.peerWeatherCondition);
 
   renderBattery(activePet, refs.batteryALabel, refs.batteryABar, refs.batteryAValue, "自己");
   renderBattery(peerPet, refs.batteryBLabel, refs.batteryBBar, refs.batteryBValue, "对方");
@@ -324,12 +345,29 @@ function syncUi() {
   refreshIcons();
 }
 
-function renderEdgeBattery(pet: PetDevice, bar: HTMLElement) {
+function renderWeather(
+  weather: SnapshotMessage["weather"][DeviceSlot] | undefined,
+  iconTarget: HTMLElement,
+  temp: HTMLElement,
+  city: HTMLElement,
+  condition: HTMLElement
+) {
+  iconTarget.innerHTML = icon(weatherIconName(weather?.icon ?? "unknown"));
+  temp.textContent = formatTemperature(weather);
+  city.textContent = weather?.displayName ?? "城市";
+  condition.textContent = weather?.condition ?? "--";
+}
+
+function renderEdgeBattery(
+  pet: PetDevice,
+  bar: SVGPathElement,
+  label: HTMLElement,
+  owner: "自己" | "对方"
+) {
   const level = clamp(pet.battery.level, 0, 100);
-  bar.style.height = `${level}%`;
+  bar.style.strokeDashoffset = String(100 - level);
   bar.dataset.level = batteryLevel(level);
-  bar.parentElement?.setAttribute("aria-valuenow", String(Math.round(level)));
-  bar.parentElement?.setAttribute("title", `${pet.slot} ${batteryPercent(level)}`);
+  label.textContent = `${owner}电量 ${batteryPercent(level)}`;
 }
 
 function renderBattery(

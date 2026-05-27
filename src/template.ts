@@ -12,32 +12,37 @@ export function appTemplate() {
 
           <div class="screen-bezel">
             <div class="screen" id="screen">
-              <div class="edge-battery edge-battery--local" role="progressbar" aria-label="自己电量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <span id="screen-local-battery"></span>
-              </div>
-              <div class="edge-battery edge-battery--peer" role="progressbar" aria-label="对方电量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <span id="screen-peer-battery"></span>
-              </div>
-
-              <div class="screen-topline">
-                <span class="screen-slot screen-slot--local" id="screen-local-slot">A</span>
-                <span class="screen-slot screen-slot--peer" id="screen-peer-slot">B</span>
-              </div>
+              <svg class="edge-battery-rings" viewBox="0 0 100 100" aria-hidden="true">
+                <path class="edge-battery-track" d="M 50 98 A 48 48 0 0 1 50 2" />
+                <path class="edge-battery-track" d="M 50 98 A 48 48 0 0 0 50 2" />
+                <path class="edge-battery-fill edge-battery-fill--local" id="screen-local-battery" d="M 50 98 A 48 48 0 0 1 50 2" pathLength="100" />
+                <path class="edge-battery-fill edge-battery-fill--peer" id="screen-peer-battery" d="M 50 98 A 48 48 0 0 0 50 2" pathLength="100" />
+              </svg>
+              <span class="sr-only" id="screen-local-battery-label">自己电量 --</span>
+              <span class="sr-only" id="screen-peer-battery-label">对方电量 --</span>
 
               <div class="pet-stage" id="pet-stage">
                 <img class="pet-gif" id="pet-gif" alt="" draggable="false" />
               </div>
 
               <div class="screen-status-row" aria-label="状态">
-                <div class="status-cell status-cell--local" aria-label="自己提醒次数">
-                  <strong id="local-wake">0</strong>
+                <div class="status-side status-side--local" aria-label="自己状态">
+                  <div class="status-cell" aria-label="自己提醒次数">
+                    <strong id="local-wake">0</strong>
+                  </div>
+                  <div class="screen-weather-chip" aria-label="自己天气">
+                    <span id="screen-local-weather-icon">${icon("cloud-sun")}</span>
+                    <span id="screen-local-temp">--</span>
+                  </div>
                 </div>
-                <div class="screen-weather-chip" aria-label="天气">
-                  <span id="screen-weather-icon">${icon("cloud-sun")}</span>
-                  <span id="screen-temp">--</span>
-                </div>
-                <div class="status-cell status-cell--peer" aria-label="对方提醒次数">
-                  <strong id="peer-wake">0</strong>
+                <div class="status-side status-side--peer" aria-label="对方状态">
+                  <div class="screen-weather-chip" aria-label="对方天气">
+                    <span id="screen-peer-weather-icon">${icon("cloud-sun")}</span>
+                    <span id="screen-peer-temp">--</span>
+                  </div>
+                  <div class="status-cell" aria-label="对方提醒次数">
+                    <strong id="peer-wake">0</strong>
+                  </div>
                 </div>
               </div>
             </div>
@@ -64,18 +69,34 @@ export function appTemplate() {
             <span class="mini-state" id="weather-state">--</span>
           </div>
           <form class="city-form" id="city-form">
-            <input id="city-input" name="city" type="text" value="Shanghai" autocomplete="address-level2" />
-            <button class="icon-button" id="city-submit" type="submit" title="更新城市" aria-label="更新城市">
+            <span>自己</span>
+            <input id="local-city-input" name="city" type="text" value="Shanghai" autocomplete="address-level2" />
+            <button class="icon-button" id="local-city-submit" type="submit" title="更新自己城市" aria-label="更新自己城市">
               ${icon("send")}
             </button>
           </form>
-          <div class="weather-readout">
-            <span class="weather-large" id="weather-large">${icon("cloud-sun")}</span>
+          <form class="city-form" id="peer-city-form">
+            <span>对方</span>
+            <input id="peer-city-input" name="city" type="text" value="Shanghai" autocomplete="address-level2" />
+            <button class="icon-button" id="peer-city-submit" type="submit" title="更新对方城市" aria-label="更新对方城市">
+              ${icon("send")}
+            </button>
+          </form>
+          <div class="weather-readout weather-readout--local">
+            <span class="weather-large" id="local-weather-large">${icon("cloud-sun")}</span>
             <div>
-              <strong id="weather-temp">--</strong>
-              <span id="weather-city">Shanghai</span>
+              <strong id="local-weather-temp">--</strong>
+              <span id="local-weather-city">Shanghai</span>
             </div>
-            <span id="weather-condition">--</span>
+            <span id="local-weather-condition">--</span>
+          </div>
+          <div class="weather-readout weather-readout--peer">
+            <span class="weather-large" id="peer-weather-large">${icon("cloud-sun")}</span>
+            <div>
+              <strong id="peer-weather-temp">--</strong>
+              <span id="peer-weather-city">Shanghai</span>
+            </div>
+            <span id="peer-weather-condition">--</span>
           </div>
         </section>
 
