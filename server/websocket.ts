@@ -34,7 +34,7 @@ export const websocketHandlers = {
     }
 
     if (message.type === "button") {
-      handleButton(message.slot, message.press);
+      handleButton(message.slot, message.press, message.motorStrength);
       recordInteraction(message.slot);
       broadcastSnapshot();
       return;

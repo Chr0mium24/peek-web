@@ -2,18 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { Database } from "bun:sqlite";
 import { databasePath } from "./config";
-import {
-  clamp,
-  defaultDeviceSettings,
-  type DeviceSettings,
-  type DeviceSlot,
-  type InteractionStats
-} from "../src/shared";
-
-interface SettingRow {
-  key: keyof DeviceSettings;
-  value: string;
-}
+import { type DeviceSlot, type InteractionStats } from "../src/shared";
 
 interface BucketRow {
   bucketStart: number;
@@ -38,11 +27,6 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_interaction_buckets_bucket_start
     ON interaction_buckets(bucket_start);
-  CREATE TABLE IF NOT EXISTS app_settings (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL,
-    updated_at INTEGER NOT NULL
-  );
 `);
 
 const insertInteraction = db.query(`
@@ -53,14 +37,6 @@ const insertInteraction = db.query(`
     updated_at = excluded.updated_at
 `);
 
-const selectSettings = db.query("SELECT key, value FROM app_settings");
-const upsertSetting = db.query(`
-  INSERT INTO app_settings (key, value, updated_at)
-  VALUES (?, ?, ?)
-  ON CONFLICT(key) DO UPDATE SET
-    value = excluded.value,
-    updated_at = excluded.updated_at
-`);
 const selectBucketRows = db.query(`
   SELECT bucket_start AS bucketStart, SUM(count) AS count
   FROM interaction_buckets
@@ -76,29 +52,6 @@ const selectTotal = db.query(`
 
 export function recordInteraction(slot: DeviceSlot, at = Date.now()) {
   insertInteraction.run(slot, floorToBucket(at), at);
-}
-
-export function getSettings(): DeviceSettings {
-  const settings = defaultDeviceSettings();
-
-  for (const row of selectSettings.all() as SettingRow[]) {
-    if (row.key in settings) {
-      settings[row.key] = Number(row.value);
-    }
-  }
-
-  return normalizeSettings(settings);
-}
-
-export function updateSettings(patch: Partial<DeviceSettings>): DeviceSettings {
-  const next = normalizeSettings({ ...getSettings(), ...patch });
-  const now = Date.now();
-
-  for (const [key, value] of Object.entries(next) as Array<[keyof DeviceSettings, number]>) {
-    upsertSetting.run(key, String(value), now);
-  }
-
-  return next;
 }
 
 export function getInteractionStats(now = Date.now()): InteractionStats {
@@ -137,15 +90,6 @@ export function getInteractionStats(now = Date.now()): InteractionStats {
       total: days.reduce((total, day) => total + day.count, 0),
       days
     }
-  };
-}
-
-function normalizeSettings(settings: DeviceSettings): DeviceSettings {
-  return {
-    sleepStartMinutes: clamp(Math.round(settings.sleepStartMinutes), 0, 1439),
-    sleepEndMinutes: clamp(Math.round(settings.sleepEndMinutes), 0, 1439),
-    sensorThresholdDeg: clamp(Math.round(settings.sensorThresholdDeg), 15, 75),
-    motorStrength: clamp(Number(settings.motorStrength), 0, 1)
   };
 }
 

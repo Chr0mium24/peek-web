@@ -1,6 +1,5 @@
 import type { ServerWebSocket } from "bun";
 import { port } from "./config";
-import { getSettings } from "./database";
 import { lanUrls } from "./network";
 import { pets } from "./pet-state";
 import type { ClientData } from "./types";
@@ -27,7 +26,6 @@ export function snapshot(): SnapshotMessage {
     serverTime: Date.now(),
     pets,
     weather: getWeather(),
-    settings: getSettings(),
     connections: connectionCounts(),
     lanUrls: lanUrls(port)
   };

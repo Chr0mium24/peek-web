@@ -34,15 +34,15 @@ PEEK_CITY=Shenzhen bun run start
 
 - `GET /api/session`: current pair snapshot.
 - `GET /api/stats/interaction`: today 5-minute interaction buckets and current-week interaction totals.
-- `GET /api/settings`: current sleep, sensor, and motor settings.
-- `PATCH /api/settings`: body such as `{ "sensorThresholdDeg": 40, "motorStrength": 0.45 }`; updates settings and broadcasts the new snapshot.
 - `POST /api/config/city`: body `{ "slot": "A", "city": "Shenzhen" }`; updates that device slot's weather city and broadcasts the new snapshot.
+
+Device settings, such as sleep time, sensor threshold, and motor strength, are stored locally in the browser with `localStorage`.
 
 ## Structure
 
 - `server/index.ts`: Bun server entry, timers, WebSocket upgrade.
 - `server/routes.ts`: HTTP API routes.
-- `server/database.ts`: SQLite settings and interaction statistics.
+- `server/database.ts`: SQLite interaction statistics.
 - `server/websocket.ts`: WebSocket message handling.
 - `server/pet-state.ts`: pair pet state, IMU, motor, battery behavior.
 - `server/weather.ts`: city lookup and weather refresh.

@@ -96,7 +96,6 @@ export interface SnapshotMessage {
   serverTime: number;
   pets: Record<DeviceSlot, PetDevice>;
   weather: Record<DeviceSlot, WeatherState>;
-  settings: DeviceSettings;
   connections: Record<DeviceSlot, number>;
   lanUrls: string[];
 }
@@ -120,6 +119,7 @@ export type ClientMessage =
       slot: DeviceSlot;
       press: PressKind;
       at: number;
+      motorStrength?: number;
     }
   | {
       type: "imu";

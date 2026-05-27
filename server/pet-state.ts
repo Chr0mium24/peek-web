@@ -10,7 +10,6 @@ import {
   type PetDevice,
   type PressKind
 } from "../src/shared";
-import { getSettings } from "./database";
 
 export const pets: Record<DeviceSlot, PetDevice> = {
   A: createPet("A", "Nemu"),
@@ -69,11 +68,11 @@ export function updateMoodFromImu(slot: DeviceSlot) {
   }
 }
 
-export function handleButton(slot: DeviceSlot, press: PressKind) {
+export function handleButton(slot: DeviceSlot, press: PressKind, motorStrength = emptyMotor().strength) {
   const pet = pets[slot];
   const peer = pets[otherSlot(slot)];
   const now = Date.now();
-  const motorStrength = getSettings().motorStrength;
+  const strength = clamp(Number(motorStrength), 0, 1);
 
   pet.wakeCountToday += 1;
   pet.lastWakeAt = now;
@@ -81,14 +80,14 @@ export function handleButton(slot: DeviceSlot, press: PressKind) {
   pet.lastAction = press === "long" ? "被安抚" : "发出呼唤";
   pet.updatedAt = now;
   pet.motor.active = true;
-  pet.motor.strength = motorStrength;
+  pet.motor.strength = strength;
   pet.motor.pulses += 1;
   pet.motor.lastPulseAt = now;
 
   peer.mood = "remote";
   peer.lastAction = "收到呼唤";
   peer.motor.active = true;
-  peer.motor.strength = motorStrength;
+  peer.motor.strength = strength;
   peer.motor.pulses += 1;
   peer.motor.lastPulseAt = now;
   peer.updatedAt = now;

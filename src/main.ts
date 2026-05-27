@@ -46,7 +46,7 @@ let socket: WebSocket | null = null;
 let snapshot: SnapshotMessage | null = null;
 let socketState: "connecting" | "online" | "offline" = "connecting";
 let currentImu: ImuState = emptyImu();
-let settings: DeviceSettings = defaultDeviceSettings();
+let settings: DeviceSettings = readLocalSettings();
 let interactionStats: InteractionStats | null = null;
 let panelMode: "dashboard" | "settings" = "dashboard";
 let lastImuSendAt = 0;
@@ -78,7 +78,7 @@ refs.hardwareButton.addEventListener("pointerup", () => {
   refs.hardwareButton.classList.remove("is-pressing");
   const press = Date.now() - pressStartedAt > 650 ? "long" : "short";
   toggleSettingsMode();
-  if (send({ type: "button", slot, press, at: Date.now() })) {
+  if (send({ type: "button", slot, press, at: Date.now(), motorStrength: settings.motorStrength })) {
     suppressNextMotorPulse(slot);
   }
   vibrateForStrength(settings.motorStrength);
@@ -350,7 +350,6 @@ function handleMotion(event: DeviceMotionEvent) {
 }
 
 function syncUi() {
-  settings = snapshot?.settings ?? settings;
   const pet = snapshot?.pets[slot];
   const peerSlot = otherSlot(slot);
   const peer = snapshot?.pets[peerSlot];
@@ -541,27 +540,38 @@ function queueSettingsPatch(patch: Partial<DeviceSettings>) {
   }, 260);
 }
 
-async function patchSettings(patch: Partial<DeviceSettings>) {
-  refs.settingsState.textContent = "保存中";
-  try {
-    const response = await fetch("/api/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch)
-    });
-    const body = (await response.json()) as { data?: DeviceSettings; error?: { message?: string } };
-    if (!response.ok) {
-      refs.settingsState.textContent = body.error?.message ?? "保存失败";
-      return;
-    }
-    if (body.data) {
-      settings = body.data;
-      syncUi();
-    }
-    refs.settingsState.textContent = "已保存";
-  } catch {
-    refs.settingsState.textContent = "保存失败";
+function readLocalSettings(): DeviceSettings {
+  const fallback = defaultDeviceSettings();
+  const raw = localStorage.getItem("peek-device-settings");
+  if (!raw) {
+    return fallback;
   }
+
+  try {
+    return normalizeLocalSettings({ ...fallback, ...(JSON.parse(raw) as Partial<DeviceSettings>) });
+  } catch {
+    return fallback;
+  }
+}
+
+function writeLocalSettings(nextSettings: DeviceSettings) {
+  localStorage.setItem("peek-device-settings", JSON.stringify(nextSettings));
+}
+
+function normalizeLocalSettings(nextSettings: DeviceSettings): DeviceSettings {
+  return {
+    sleepStartMinutes: clamp(Math.round(nextSettings.sleepStartMinutes), 0, 1439),
+    sleepEndMinutes: clamp(Math.round(nextSettings.sleepEndMinutes), 0, 1439),
+    sensorThresholdDeg: clamp(Math.round(nextSettings.sensorThresholdDeg), 15, 75),
+    motorStrength: clamp(Number(nextSettings.motorStrength), 0, 1)
+  };
+}
+
+async function patchSettings(patch: Partial<DeviceSettings>) {
+  settings = normalizeLocalSettings({ ...settings, ...patch });
+  writeLocalSettings(settings);
+  refs.settingsState.textContent = "本地已保存";
+  syncUi();
 }
 
 function renderWeather(
