@@ -12,6 +12,8 @@ bun run start
 
 Open the LAN URL printed by the server on desktop or mobile. Use slot `A` on one device and slot `B` on the other.
 
+The server uses HTTPS by default so phone motion APIs can run in a secure context. It creates a local self-signed certificate in `.peek-data/certs` on first start, so the browser may ask you to continue or trust the certificate. If your LAN IP changes and the phone reports a certificate hostname mismatch, delete `.peek-data/certs` and restart. For plain HTTP during debugging, run `PEEK_HTTPS=0 bun run start`.
+
 On a phone, tap the IMU phone button to grant motion access. Button presses call the browser Vibration API locally, and remote motor pulses vibrate the paired phone when the browser supports `navigator.vibrate`.
 
 If Bun is not installed globally yet, prefix the commands with `npx`, for example `npx bun run start`.

@@ -618,7 +618,7 @@ function renderUrls(urls: string[]) {
     ...urls.map((url) => {
       const link = document.createElement("a");
       link.href = url;
-      link.textContent = url.replace("http://", "");
+      link.textContent = url.replace(/^https?:\/\//, "");
       link.target = "_blank";
       link.rel = "noreferrer";
       return link;

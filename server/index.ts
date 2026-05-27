@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { defaultCity, distRoot, port } from "./config";
+import { defaultCity, distRoot, httpsEnabled, port } from "./config";
 import { lanUrls } from "./network";
 import { clearExpiredMotorState } from "./pet-state";
 import { handleApiRequest } from "./routes";
 import { broadcastSnapshot } from "./session";
 import { serveStatic } from "./static";
+import { loadTlsOptions } from "./tls";
 import type { ClientData } from "./types";
 import { getWeatherForSlot, tryRefreshWeather } from "./weather";
 import { websocketHandlers } from "./websocket";
@@ -28,6 +29,7 @@ setInterval(() => {
 Bun.serve<ClientData>({
   port,
   hostname: "0.0.0.0",
+  tls: httpsEnabled ? loadTlsOptions() : undefined,
   async fetch(req, server) {
     const url = new URL(req.url);
 
@@ -51,7 +53,8 @@ Bun.serve<ClientData>({
   websocket: websocketHandlers
 });
 
-console.log(`Peek server listening on ${port}`);
-for (const url of lanUrls(port)) {
+const protocol = httpsEnabled ? "https" : "http";
+console.log(`Peek ${protocol.toUpperCase()} server listening on ${port}`);
+for (const url of lanUrls(port, protocol)) {
   console.log(url);
 }

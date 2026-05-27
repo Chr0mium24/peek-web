@@ -1,5 +1,5 @@
 import type { ServerWebSocket } from "bun";
-import { port } from "./config";
+import { httpsEnabled, port } from "./config";
 import { lanUrls } from "./network";
 import { pets } from "./pet-state";
 import type { ClientData } from "./types";
@@ -27,7 +27,7 @@ export function snapshot(): SnapshotMessage {
     pets,
     weather: getWeather(),
     connections: connectionCounts(),
-    lanUrls: lanUrls(port)
+    lanUrls: lanUrls(port, httpsEnabled ? "https" : "http")
   };
 }
 
