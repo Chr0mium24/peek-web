@@ -1,5 +1,16 @@
 import type { DeviceSlot, ImuState, PetDevice, WeatherState } from "./shared";
 
+const petGifs = {
+  idle: new URL("../assets/clawd-gifs/clawd-idle.gif", import.meta.url).href,
+  jumping: new URL("../assets/clawd-gifs/clawd-jumping.gif", import.meta.url).href,
+  review: new URL("../assets/clawd-gifs/clawd-review.gif", import.meta.url).href,
+  running: new URL("../assets/clawd-gifs/clawd-running.gif", import.meta.url).href,
+  runningLeft: new URL("../assets/clawd-gifs/clawd-running-left.gif", import.meta.url).href,
+  runningRight: new URL("../assets/clawd-gifs/clawd-running-right.gif", import.meta.url).href,
+  waiting: new URL("../assets/clawd-gifs/clawd-waiting.gif", import.meta.url).href,
+  waving: new URL("../assets/clawd-gifs/clawd-waving.gif", import.meta.url).href
+};
+
 export function fallbackPet(targetSlot: DeviceSlot, imu: ImuState): PetDevice {
   return {
     slot: targetSlot,
@@ -15,42 +26,23 @@ export function fallbackPet(targetSlot: DeviceSlot, imu: ImuState): PetDevice {
   };
 }
 
-export function petGlyph(mood: PetDevice["mood"], imu: ImuState) {
+export function petGifUrl(mood: PetDevice["mood"], imu: ImuState) {
   if (imu.pitch < -58) {
-    return "眠";
+    return petGifs.waiting;
   }
   if (Math.abs(imu.roll) > 36) {
-    return imu.roll > 0 ? "右" : "左";
+    return imu.roll > 0 ? petGifs.runningRight : petGifs.runningLeft;
   }
 
-  const glyphByMood: Record<PetDevice["mood"], string> = {
-    sleeping: "眠",
-    awake: "醒",
-    happy: "喜",
-    calling: "呼",
-    remote: "应"
+  const gifByMood: Record<PetDevice["mood"], string> = {
+    sleeping: petGifs.idle,
+    awake: petGifs.waving,
+    happy: petGifs.jumping,
+    calling: petGifs.running,
+    remote: petGifs.review
   };
 
-  return glyphByMood[mood];
-}
-
-export function petIconName(mood: PetDevice["mood"], imu: ImuState) {
-  if (imu.pitch < -58) {
-    return "moon";
-  }
-  if (Math.abs(imu.roll) > 36) {
-    return "activity";
-  }
-
-  const iconByMood: Record<PetDevice["mood"], string> = {
-    sleeping: "moon",
-    awake: "circle-dot",
-    happy: "heart",
-    calling: "radio",
-    remote: "wifi"
-  };
-
-  return iconByMood[mood];
+  return gifByMood[mood];
 }
 
 export function weatherIconName(iconKey: WeatherState["icon"]) {
@@ -127,4 +119,3 @@ function timeLabel(timestamp: number) {
     minute: "2-digit"
   }).format(timestamp);
 }
-

@@ -7,8 +7,7 @@ import {
   degree,
   fallbackPet,
   formatTemperature,
-  petGlyph,
-  petIconName,
+  petGifUrl,
   statusText,
   weatherIconName,
   weatherStateLabel
@@ -21,8 +20,8 @@ import {
   isDeviceSlot,
   otherSlot,
   type ClientMessage,
-  type DeviceSlot,
   type ImuState,
+  type PetDevice,
   type ServerMessage,
   type SnapshotMessage
 } from "./shared";
@@ -250,21 +249,27 @@ function handleMotion(event: DeviceMotionEvent) {
 
 function syncUi() {
   const pet = snapshot?.pets[slot];
-  const peer = snapshot?.pets[otherSlot(slot)];
+  const peerSlot = otherSlot(slot);
+  const peer = snapshot?.pets[peerSlot];
   const activePet = pet ?? fallbackPet(slot, currentImu);
+  const peerPet = peer ?? fallbackPet(peerSlot, emptyImu());
   const activeImu = activePet.imu;
   const weather = snapshot?.weather;
   const localOnline = snapshot ? snapshot.connections[slot] > 0 : false;
+  const peerOnline = snapshot ? snapshot.connections[peerSlot] > 0 : false;
 
-  refs.petIcon.innerHTML = icon(petIconName(activePet.mood, activeImu));
-  refs.petText.textContent = petGlyph(activePet.mood, activeImu);
-  refs.petSubtext.textContent = slot;
+  refs.petGif.src = petGifUrl(activePet.mood, activeImu);
+  refs.petGif.alt = activePet.name;
+  refs.screenLocalSlot.textContent = slot;
+  refs.screenPeerSlot.textContent = peerSlot;
+  refs.screenLocalSlot.dataset.online = String(localOnline);
+  refs.screenPeerSlot.dataset.online = String(peerOnline);
   refs.localWake.textContent = String(activePet.wakeCountToday);
-  refs.peerWake.textContent = String(peer?.wakeCountToday ?? 0);
+  refs.peerWake.textContent = String(peerPet.wakeCountToday);
   refs.screenWeatherIcon.innerHTML = icon(weatherIconName(weather?.icon ?? "unknown"));
   refs.screenTemp.textContent = formatTemperature(weather);
-  refs.screenBatteryA.textContent = `A ${batteryPercent(snapshot?.pets.A.battery.level)}`;
-  refs.screenBatteryB.textContent = `B ${batteryPercent(snapshot?.pets.B.battery.level)}`;
+  renderEdgeBattery(activePet, refs.screenLocalBattery);
+  renderEdgeBattery(peerPet, refs.screenPeerBattery);
 
   refs.statusChip.innerHTML = `${icon(socketState === "online" ? "wifi" : "wifi-off")}<span>${statusText(socketState)}</span>`;
   refs.statusChip.dataset.state = socketState;
@@ -278,26 +283,38 @@ function syncUi() {
   refs.weatherCity.textContent = weather?.displayName ?? "城市";
   refs.weatherCondition.textContent = weather?.condition ?? "--";
 
-  renderBattery("A", refs.batteryALabel, refs.batteryABar, refs.batteryAValue);
-  renderBattery("B", refs.batteryBLabel, refs.batteryBBar, refs.batteryBValue);
+  renderBattery(activePet, refs.batteryALabel, refs.batteryABar, refs.batteryAValue, "自己");
+  renderBattery(peerPet, refs.batteryBLabel, refs.batteryBBar, refs.batteryBValue, "对方");
 
   refs.pitchValue.textContent = degree(activeImu.pitch);
   refs.rollValue.textContent = degree(activeImu.roll);
   refs.yawValue.textContent = degree(activeImu.yaw);
+  if (document.activeElement !== refs.pitchRange) {
+    refs.pitchRange.value = String(Math.round(activeImu.pitch));
+  }
+  if (document.activeElement !== refs.rollRange) {
+    refs.rollRange.value = String(Math.round(activeImu.roll));
+  }
   refs.imuSource.textContent = activeImu.source;
   refs.motorState.textContent = activePet.motor.active ? "震动" : "待机";
   refs.motorPulses.textContent = String(activePet.motor.pulses);
   refs.motorStrength.value = String(Math.round(activePet.motor.strength * 100));
   refs.connectionCount.textContent = snapshot
-    ? `${snapshot.connections.A} + ${snapshot.connections.B}`
+    ? `${snapshot.connections[slot]} + ${snapshot.connections[peerSlot]}`
     : "0 + 0";
   refs.localSlot.textContent = slot;
-  refs.peerSlot.textContent = otherSlot(slot);
+  refs.peerSlot.textContent = peerSlot;
 
-  refs.screen.style.setProperty("--tilt-x", `${clamp(activeImu.roll / 4, -14, 14)}px`);
-  refs.screen.style.setProperty("--tilt-y", `${clamp(activeImu.pitch / 5, -12, 12)}px`);
+  refs.screen.style.setProperty("--tilt-x", `${clamp(activeImu.roll / 7, -9, 9)}px`);
+  refs.screen.style.setProperty("--tilt-y", `${clamp(activeImu.pitch / 8, -8, 8)}px`);
+  refs.screen.style.setProperty("--tilt-rx", `${clamp(-activeImu.pitch / 8, -8, 8)}deg`);
+  refs.screen.style.setProperty("--tilt-ry", `${clamp(activeImu.roll / 8, -8, 8)}deg`);
+  refs.screen.style.setProperty("--pet-x", `${clamp(activeImu.roll / 3, -18, 18)}px`);
+  refs.screen.style.setProperty("--pet-y", `${clamp(activeImu.pitch / 4, -16, 16)}px`);
+  refs.screen.style.setProperty("--pet-rotate", `${clamp(activeImu.roll / 12, -7, 7)}deg`);
   refs.petStage.dataset.mood = activePet.mood;
   refs.screen.dataset.online = String(localOnline);
+  refs.screen.dataset.peerOnline = String(peerOnline);
 
   document.querySelectorAll<HTMLButtonElement>("[data-slot]").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.slot === slot);
@@ -307,15 +324,23 @@ function syncUi() {
   refreshIcons();
 }
 
+function renderEdgeBattery(pet: PetDevice, bar: HTMLElement) {
+  const level = clamp(pet.battery.level, 0, 100);
+  bar.style.height = `${level}%`;
+  bar.dataset.level = batteryLevel(level);
+  bar.parentElement?.setAttribute("aria-valuenow", String(Math.round(level)));
+  bar.parentElement?.setAttribute("title", `${pet.slot} ${batteryPercent(level)}`);
+}
+
 function renderBattery(
-  targetSlot: DeviceSlot,
+  pet: PetDevice,
   label: HTMLElement,
   bar: HTMLElement,
-  value: HTMLElement
+  value: HTMLElement,
+  owner: "自己" | "对方"
 ) {
-  const pet = snapshot?.pets[targetSlot];
-  const level = pet?.battery.level ?? 0;
-  label.textContent = `${targetSlot} ${pet?.name ?? ""}`;
+  const level = pet.battery.level;
+  label.textContent = `${owner} ${pet.slot}`;
   bar.style.width = `${clamp(level, 0, 100)}%`;
   bar.dataset.level = batteryLevel(level);
   value.textContent = batteryPercent(level);
@@ -345,4 +370,3 @@ function wsUrl() {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   return `${protocol}//${window.location.host}/ws`;
 }
-

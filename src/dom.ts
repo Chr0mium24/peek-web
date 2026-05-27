@@ -2,15 +2,15 @@ export function createRefs() {
   return {
     screen: byId<HTMLDivElement>("screen"),
     petStage: byId<HTMLDivElement>("pet-stage"),
-    petIcon: byId<HTMLSpanElement>("pet-icon"),
-    petText: byId<HTMLSpanElement>("pet-text"),
-    petSubtext: byId<HTMLSpanElement>("pet-subtext"),
+    petGif: byId<HTMLImageElement>("pet-gif"),
+    screenLocalBattery: byId<HTMLElement>("screen-local-battery"),
+    screenPeerBattery: byId<HTMLElement>("screen-peer-battery"),
+    screenLocalSlot: byId<HTMLElement>("screen-local-slot"),
+    screenPeerSlot: byId<HTMLElement>("screen-peer-slot"),
     localWake: byId<HTMLElement>("local-wake"),
     peerWake: byId<HTMLElement>("peer-wake"),
     screenWeatherIcon: byId<HTMLElement>("screen-weather-icon"),
     screenTemp: byId<HTMLElement>("screen-temp"),
-    screenBatteryA: byId<HTMLElement>("screen-battery-a"),
-    screenBatteryB: byId<HTMLElement>("screen-battery-b"),
     hardwareButton: byId<HTMLButtonElement>("hardware-button"),
     statusChip: byId<HTMLSpanElement>("status-chip"),
     cityForm: byId<HTMLFormElement>("city-form"),
@@ -52,4 +52,3 @@ function byId<T extends HTMLElement>(id: string) {
   }
   return element as T;
 }
-

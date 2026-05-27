@@ -1,7 +1,6 @@
 import {
   Activity,
   Battery,
-  Bell,
   CircleDot,
   Cloud,
   CloudFog,
@@ -10,9 +9,7 @@ import {
   CloudSnow,
   CloudSun,
   createIcons,
-  Heart,
   MapPin,
-  Moon,
   Radio,
   Send,
   Smartphone,
@@ -26,7 +23,6 @@ import {
 const lucideIcons = {
   Activity,
   Battery,
-  Bell,
   CircleDot,
   Cloud,
   CloudFog,
@@ -34,9 +30,7 @@ const lucideIcons = {
   CloudRain,
   CloudSnow,
   CloudSun,
-  Heart,
   MapPin,
-  Moon,
   Radio,
   Send,
   Smartphone,
@@ -54,4 +48,3 @@ export function icon(name: string) {
 export function refreshIcons() {
   createIcons({ icons: lucideIcons });
 }
-

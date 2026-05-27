@@ -12,28 +12,33 @@ export function appTemplate() {
 
           <div class="screen-bezel">
             <div class="screen" id="screen">
+              <div class="edge-battery edge-battery--local" role="progressbar" aria-label="自己电量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span id="screen-local-battery"></span>
+              </div>
+              <div class="edge-battery edge-battery--peer" role="progressbar" aria-label="对方电量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span id="screen-peer-battery"></span>
+              </div>
+
               <div class="screen-topline">
-                <div class="weather-chip">
-                  <span id="screen-weather-icon">${icon("cloud-sun")}</span>
-                  <span id="screen-temp">--</span>
-                </div>
-                <div class="screen-batteries" aria-label="设备电量">
-                  <span id="screen-battery-a">A --</span>
-                  <span id="screen-battery-b">B --</span>
-                </div>
+                <span class="screen-slot screen-slot--local" id="screen-local-slot">A</span>
+                <span class="screen-slot screen-slot--peer" id="screen-peer-slot">B</span>
               </div>
 
               <div class="pet-stage" id="pet-stage">
-                <span class="pet-icon" id="pet-icon">${icon("moon")}</span>
-                <span class="pet-text" id="pet-text">眠</span>
-                <span class="pet-subtext" id="pet-subtext">A</span>
+                <img class="pet-gif" id="pet-gif" alt="" draggable="false" />
               </div>
 
-              <div class="wake-count" aria-label="唤醒次数">
-                ${icon("bell")}
-                <strong id="local-wake">0</strong>
-                <span>+</span>
-                <strong class="peer-count" id="peer-wake">0</strong>
+              <div class="screen-status-row" aria-label="状态">
+                <div class="status-cell status-cell--local" aria-label="自己提醒次数">
+                  <strong id="local-wake">0</strong>
+                </div>
+                <div class="screen-weather-chip" aria-label="天气">
+                  <span id="screen-weather-icon">${icon("cloud-sun")}</span>
+                  <span id="screen-temp">--</span>
+                </div>
+                <div class="status-cell status-cell--peer" aria-label="对方提醒次数">
+                  <strong id="peer-wake">0</strong>
+                </div>
               </div>
             </div>
           </div>
@@ -147,4 +152,3 @@ export function appTemplate() {
     </main>
   `;
 }
-
