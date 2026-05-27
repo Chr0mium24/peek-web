@@ -151,12 +151,12 @@ svg {
 .edge-battery-rings {
   position: absolute;
   z-index: 1;
-  top: 8px;
-  right: 8px;
-  bottom: 8px;
-  left: 8px;
-  width: calc(100% - 16px);
-  height: calc(100% - 16px);
+  top: 3px;
+  right: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
   pointer-events: none;
 }
 
@@ -164,7 +164,7 @@ svg {
 .edge-battery-fill {
   fill: none;
   stroke-linecap: round;
-  stroke-width: 2.1;
+  stroke-width: 1.8;
 }
 
 .edge-battery-track {
@@ -190,6 +190,46 @@ svg {
 .edge-battery-fill[data-level="low"] {
   stroke: var(--accent);
   filter: drop-shadow(0 0 5px rgba(240, 106, 77, 0.44));
+}
+
+.screen[data-pose-alert="true"] .edge-battery-fill {
+  animation: battery-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes battery-breathe {
+  0%,
+  100% {
+    opacity: 0.46;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.screen-mode-indicator {
+  position: absolute;
+  z-index: 5;
+  top: 42px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(234, 246, 245, 0.14);
+  border-radius: 50%;
+  background: rgba(234, 246, 245, 0.08);
+  color: rgba(234, 246, 245, 0.72);
+  opacity: 0;
+  transform: translate(-50%, -6px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.screen[data-mode="settings"] .screen-mode-indicator {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 .pet-stage {
@@ -331,6 +371,13 @@ svg {
     0 8px 15px rgba(240, 106, 77, 0.25);
 }
 
+.hardware-button.is-settings-mode {
+  background: #49c09b;
+  box-shadow:
+    inset 0 -7px 0 rgba(21, 91, 72, 0.2),
+    0 15px 26px rgba(73, 192, 155, 0.28);
+}
+
 .telemetry-panel {
   display: grid;
   align-content: start;
@@ -407,6 +454,46 @@ h2 svg {
 .status-chip[data-state="offline"] {
   background: rgba(240, 106, 77, 0.14);
   color: #9e3824;
+}
+
+.panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #eef3f4;
+}
+
+.panel-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.panel-tab.is-active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 6px 16px rgba(23, 33, 38, 0.08);
+}
+
+.panel-page {
+  display: grid;
+  gap: 0;
+}
+
+.panel-page[hidden] {
+  display: none;
 }
 
 .info-block {
@@ -657,6 +744,107 @@ input[type="range"] {
   text-decoration: none;
 }
 
+.chart-card {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chart-header span,
+.setting-line span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.chart-header strong {
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.daily-chart,
+.weekly-chart {
+  display: flex;
+  align-items: end;
+  gap: 1px;
+  height: 76px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #eef3f4;
+  padding: 8px;
+}
+
+.daily-chart span,
+.weekly-chart span {
+  flex: 1 1 0;
+  min-width: 1px;
+  border-radius: 999px 999px 0 0;
+  background: var(--cyan);
+}
+
+.weekly-chart {
+  gap: 8px;
+}
+
+.weekly-chart span {
+  background: var(--mint);
+}
+
+.daily-chart span[data-empty="true"],
+.weekly-chart span[data-empty="true"] {
+  background: rgba(108, 122, 128, 0.18);
+}
+
+.setting-line {
+  display: grid;
+  grid-template-columns: 1fr minmax(110px, auto);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.setting-line span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.setting-line input[type="time"] {
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.setting-line--range {
+  grid-template-columns: 1fr 54px;
+}
+
+.setting-line--range input {
+  grid-column: 1 / -1;
+}
+
+.setting-line strong {
+  color: var(--ink);
+  font-size: 14px;
+  text-align: right;
+}
+
 @media (max-width: 900px) {
   .simulator {
     grid-template-columns: 1fr;
@@ -703,12 +891,12 @@ input[type="range"] {
   }
 
   .edge-battery-rings {
-    top: 6px;
-    right: 6px;
-    bottom: 6px;
-    left: 6px;
-    width: calc(100% - 12px);
-    height: calc(100% - 12px);
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc(100% - 4px);
+    height: calc(100% - 4px);
   }
 
   .pet-stage {
@@ -752,5 +940,9 @@ input[type="range"] {
 
   .battery-row {
     grid-template-columns: 58px 1fr 48px;
+  }
+
+  .setting-line {
+    grid-template-columns: 1fr 96px;
   }
 }

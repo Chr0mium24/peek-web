@@ -1,7 +1,9 @@
 import {
   Activity,
+  BarChart3,
   Battery,
   CircleDot,
+  Clock3,
   Cloud,
   CloudFog,
   CloudLightning,
@@ -12,6 +14,8 @@ import {
   MapPin,
   Radio,
   Send,
+  Settings,
+  SlidersHorizontal,
   Smartphone,
   Sun,
   Vibrate,
@@ -22,8 +26,10 @@ import {
 
 const lucideIcons = {
   Activity,
+  BarChart3,
   Battery,
   CircleDot,
+  Clock3,
   Cloud,
   CloudFog,
   CloudLightning,
@@ -33,6 +39,8 @@ const lucideIcons = {
   MapPin,
   Radio,
   Send,
+  Settings,
+  SlidersHorizontal,
   Smartphone,
   Sun,
   Vibrate,

@@ -43,6 +43,41 @@ export interface WeatherState {
   updatedAt: number | null;
 }
 
+export interface DeviceSettings {
+  sleepStartMinutes: number;
+  sleepEndMinutes: number;
+  sensorThresholdDeg: number;
+  motorStrength: number;
+}
+
+export interface InteractionBucket {
+  bucketStart: number;
+  count: number;
+}
+
+export interface DailyInteractionStats {
+  date: string;
+  bucketMinutes: 5;
+  total: number;
+  buckets: InteractionBucket[];
+}
+
+export interface WeeklyInteractionDay {
+  date: string;
+  count: number;
+}
+
+export interface WeeklyInteractionStats {
+  startsAt: number;
+  total: number;
+  days: WeeklyInteractionDay[];
+}
+
+export interface InteractionStats {
+  today: DailyInteractionStats;
+  week: WeeklyInteractionStats;
+}
+
 export interface PetDevice {
   slot: DeviceSlot;
   name: string;
@@ -61,6 +96,7 @@ export interface SnapshotMessage {
   serverTime: number;
   pets: Record<DeviceSlot, PetDevice>;
   weather: Record<DeviceSlot, WeatherState>;
+  settings: DeviceSettings;
   connections: Record<DeviceSlot, number>;
   lanUrls: string[];
 }
@@ -136,6 +172,13 @@ export const emptyWeather = (city = "Shanghai"): WeatherState => ({
   status: "idle",
   message: null,
   updatedAt: null
+});
+
+export const defaultDeviceSettings = (): DeviceSettings => ({
+  sleepStartMinutes: 23 * 60,
+  sleepEndMinutes: 7 * 60,
+  sensorThresholdDeg: 40,
+  motorStrength: 0.45
 });
 
 export const otherSlot = (slot: DeviceSlot): DeviceSlot => (slot === "A" ? "B" : "A");

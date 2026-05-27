@@ -13,13 +13,16 @@ export function appTemplate() {
           <div class="screen-bezel">
             <div class="screen" id="screen">
               <svg class="edge-battery-rings" viewBox="0 0 100 100" aria-hidden="true">
-                <path class="edge-battery-track" d="M 50 98 A 48 48 0 0 1 50 2" />
-                <path class="edge-battery-track" d="M 50 98 A 48 48 0 0 0 50 2" />
-                <path class="edge-battery-fill edge-battery-fill--local" id="screen-local-battery" d="M 50 98 A 48 48 0 0 1 50 2" pathLength="100" />
-                <path class="edge-battery-fill edge-battery-fill--peer" id="screen-peer-battery" d="M 50 98 A 48 48 0 0 0 50 2" pathLength="100" />
+                <path class="edge-battery-track" d="M 50 99 A 49 49 0 0 1 50 1" />
+                <path class="edge-battery-track" d="M 50 99 A 49 49 0 0 0 50 1" />
+                <path class="edge-battery-fill edge-battery-fill--local" id="screen-local-battery" d="M 50 99 A 49 49 0 0 1 50 1" pathLength="100" />
+                <path class="edge-battery-fill edge-battery-fill--peer" id="screen-peer-battery" d="M 50 99 A 49 49 0 0 0 50 1" pathLength="100" />
               </svg>
               <span class="sr-only" id="screen-local-battery-label">自己电量 --</span>
               <span class="sr-only" id="screen-peer-battery-label">对方电量 --</span>
+              <div class="screen-mode-indicator" id="screen-mode-indicator" aria-label="设置模式">
+                ${icon("settings")}
+              </div>
 
               <div class="pet-stage" id="pet-stage">
                 <img class="pet-gif" id="pet-gif" alt="" draggable="false" />
@@ -63,6 +66,16 @@ export function appTemplate() {
           <span class="status-chip" id="status-chip">${icon("wifi")}<span>连接中</span></span>
         </div>
 
+        <div class="panel-tabs" role="tablist" aria-label="面板">
+          <button class="panel-tab is-active" id="dashboard-tab" type="button" role="tab" aria-selected="true">
+            ${icon("activity")}<span>状态</span>
+          </button>
+          <button class="panel-tab" id="settings-tab" type="button" role="tab" aria-selected="false">
+            ${icon("settings")}<span>设置</span>
+          </button>
+        </div>
+
+        <div class="panel-page panel-page--dashboard" id="dashboard-page">
         <section class="info-block location-block">
           <div class="block-heading">
             <h2>${icon("map-pin")} 城市</h2>
@@ -169,6 +182,55 @@ export function appTemplate() {
           </div>
           <div class="url-list" id="url-list"></div>
         </section>
+        </div>
+
+        <div class="panel-page panel-page--settings" id="settings-page" hidden>
+          <section class="info-block settings-block">
+            <div class="block-heading">
+              <h2>${icon("bar-chart-3")} 互动</h2>
+              <span id="weekly-total">--</span>
+            </div>
+            <div class="chart-card">
+              <div class="chart-header">
+                <span>今日</span>
+                <strong id="daily-total">--</strong>
+              </div>
+              <div class="daily-chart" id="daily-chart" aria-label="今日每五分钟互动图表"></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-header">
+                <span>本周</span>
+                <strong id="week-total">--</strong>
+              </div>
+              <div class="weekly-chart" id="weekly-chart" aria-label="本周互动图表"></div>
+            </div>
+          </section>
+
+          <section class="info-block settings-block">
+            <div class="block-heading">
+              <h2>${icon("sliders-horizontal")} 参数</h2>
+              <span class="mini-state" id="settings-state">就绪</span>
+            </div>
+            <label class="setting-line">
+              <span>${icon("clock-3")} 休眠开始</span>
+              <input id="sleep-start-input" type="time" value="23:00" />
+            </label>
+            <label class="setting-line">
+              <span>${icon("clock-3")} 休眠结束</span>
+              <input id="sleep-end-input" type="time" value="07:00" />
+            </label>
+            <label class="setting-line setting-line--range">
+              <span>${icon("activity")} 传感器阈值</span>
+              <strong id="sensor-threshold-value">40°</strong>
+              <input id="sensor-threshold-range" type="range" min="15" max="75" value="40" />
+            </label>
+            <label class="setting-line setting-line--range">
+              <span>${icon("vibrate")} 马达力度</span>
+              <strong id="motor-default-value">45%</strong>
+              <input id="motor-default-range" type="range" min="0" max="100" value="45" />
+            </label>
+          </section>
+        </div>
       </aside>
     </main>
   `;

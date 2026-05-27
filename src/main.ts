@@ -16,11 +16,14 @@ import { icon, refreshIcons } from "./icons";
 import { appTemplate } from "./template";
 import {
   clamp,
+  defaultDeviceSettings,
   emptyImu,
   isDeviceSlot,
   otherSlot,
   type ClientMessage,
+  type DeviceSettings,
   type DeviceSlot,
+  type InteractionStats,
   type ImuState,
   type PetDevice,
   type ServerMessage,
@@ -42,9 +45,13 @@ let socket: WebSocket | null = null;
 let snapshot: SnapshotMessage | null = null;
 let socketState: "connecting" | "online" | "offline" = "connecting";
 let currentImu: ImuState = emptyImu();
+let settings: DeviceSettings = defaultDeviceSettings();
+let interactionStats: InteractionStats | null = null;
+let panelMode: "dashboard" | "settings" = "dashboard";
 let lastImuSendAt = 0;
 let pressStartedAt = 0;
 let motionEnabled = false;
+let settingsPatchTimer: number | undefined;
 
 document.querySelectorAll<HTMLButtonElement>("[data-slot]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -67,12 +74,25 @@ refs.hardwareButton.addEventListener("pointerdown", () => {
 refs.hardwareButton.addEventListener("pointerup", () => {
   refs.hardwareButton.classList.remove("is-pressing");
   const press = Date.now() - pressStartedAt > 650 ? "long" : "short";
+  toggleSettingsMode();
   send({ type: "button", slot, press, at: Date.now() });
   vibrateForCurrentStrength();
+  window.setTimeout(loadInteractionStats, 180);
 });
 
 refs.hardwareButton.addEventListener("pointercancel", () => {
   refs.hardwareButton.classList.remove("is-pressing");
+});
+
+refs.dashboardTab.addEventListener("click", () => {
+  panelMode = "dashboard";
+  syncUi();
+});
+
+refs.settingsTab.addEventListener("click", () => {
+  panelMode = "settings";
+  void loadInteractionStats();
+  syncUi();
 });
 
 bindCityForm(refs.cityForm, refs.localCityInput, refs.localCitySubmit, () => slot, "自己");
@@ -157,9 +177,30 @@ refs.motorStrength.addEventListener("input", () => {
   send({ type: "motor", slot, strength: Number(refs.motorStrength.value) / 100 });
 });
 
+refs.sleepStartInput.addEventListener("change", () => {
+  void patchSettings({ sleepStartMinutes: timeInputToMinutes(refs.sleepStartInput.value) });
+});
+
+refs.sleepEndInput.addEventListener("change", () => {
+  void patchSettings({ sleepEndMinutes: timeInputToMinutes(refs.sleepEndInput.value) });
+});
+
+refs.sensorThresholdRange.addEventListener("input", () => {
+  refs.sensorThresholdValue.textContent = `${refs.sensorThresholdRange.value}°`;
+  queueSettingsPatch({ sensorThresholdDeg: Number(refs.sensorThresholdRange.value) });
+});
+
+refs.motorDefaultRange.addEventListener("input", () => {
+  const strength = Number(refs.motorDefaultRange.value) / 100;
+  refs.motorDefaultValue.textContent = `${refs.motorDefaultRange.value}%`;
+  refs.motorStrength.value = refs.motorDefaultRange.value;
+  queueSettingsPatch({ motorStrength: strength });
+});
+
 connect();
 syncUi();
 refreshIcons();
+void loadInteractionStats();
 
 function connect() {
   socketState = "connecting";
@@ -269,6 +310,7 @@ function handleMotion(event: DeviceMotionEvent) {
 }
 
 function syncUi() {
+  settings = snapshot?.settings ?? settings;
   const pet = snapshot?.pets[slot];
   const peerSlot = otherSlot(slot);
   const peer = snapshot?.pets[peerSlot];
@@ -319,7 +361,9 @@ function syncUi() {
   refs.imuSource.textContent = activeImu.source;
   refs.motorState.textContent = activePet.motor.active ? "震动" : "待机";
   refs.motorPulses.textContent = String(activePet.motor.pulses);
-  refs.motorStrength.value = String(Math.round(activePet.motor.strength * 100));
+  refs.motorStrength.value = String(
+    Math.round((activePet.motor.active ? activePet.motor.strength : settings.motorStrength) * 100)
+  );
   refs.connectionCount.textContent = snapshot
     ? `${snapshot.connections[slot]} + ${snapshot.connections[peerSlot]}`
     : "0 + 0";
@@ -336,13 +380,148 @@ function syncUi() {
   refs.petStage.dataset.mood = activePet.mood;
   refs.screen.dataset.online = String(localOnline);
   refs.screen.dataset.peerOnline = String(peerOnline);
+  refs.screen.dataset.mode = panelMode;
+  refs.screen.dataset.poseAlert = String(
+    Math.max(Math.abs(activeImu.pitch), Math.abs(activeImu.roll)) >= settings.sensorThresholdDeg
+  );
 
   document.querySelectorAll<HTMLButtonElement>("[data-slot]").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.slot === slot);
   });
 
+  renderPanelMode();
+  renderSettingsControls(settings);
+  renderInteractionStats(interactionStats);
   renderUrls(snapshot?.lanUrls ?? [window.location.origin]);
   refreshIcons();
+}
+
+function toggleSettingsMode() {
+  panelMode = panelMode === "settings" ? "dashboard" : "settings";
+  if (panelMode === "settings") {
+    void loadInteractionStats();
+  }
+  syncUi();
+}
+
+function renderPanelMode() {
+  const isSettings = panelMode === "settings";
+  refs.dashboardPage.hidden = isSettings;
+  refs.settingsPage.hidden = !isSettings;
+  refs.dashboardTab.classList.toggle("is-active", !isSettings);
+  refs.settingsTab.classList.toggle("is-active", isSettings);
+  refs.dashboardTab.setAttribute("aria-selected", String(!isSettings));
+  refs.settingsTab.setAttribute("aria-selected", String(isSettings));
+  refs.hardwareButton.classList.toggle("is-settings-mode", isSettings);
+}
+
+function renderSettingsControls(nextSettings: DeviceSettings) {
+  if (document.activeElement !== refs.sleepStartInput) {
+    refs.sleepStartInput.value = minutesToTimeInput(nextSettings.sleepStartMinutes);
+  }
+  if (document.activeElement !== refs.sleepEndInput) {
+    refs.sleepEndInput.value = minutesToTimeInput(nextSettings.sleepEndMinutes);
+  }
+  if (document.activeElement !== refs.sensorThresholdRange) {
+    refs.sensorThresholdRange.value = String(Math.round(nextSettings.sensorThresholdDeg));
+  }
+  refs.sensorThresholdValue.textContent = `${Math.round(nextSettings.sensorThresholdDeg)}°`;
+  if (document.activeElement !== refs.motorDefaultRange) {
+    refs.motorDefaultRange.value = String(Math.round(nextSettings.motorStrength * 100));
+  }
+  refs.motorDefaultValue.textContent = `${Math.round(nextSettings.motorStrength * 100)}%`;
+}
+
+function renderInteractionStats(stats: InteractionStats | null) {
+  if (!stats) {
+    refs.dailyTotal.textContent = "--";
+    refs.weeklyTotal.textContent = "--";
+    refs.weekTotal.textContent = "--";
+    refs.dailyChart.replaceChildren();
+    refs.weeklyChart.replaceChildren();
+    return;
+  }
+
+  refs.dailyTotal.textContent = String(stats.today.total);
+  refs.weeklyTotal.textContent = `${stats.week.total}`;
+  refs.weekTotal.textContent = String(stats.week.total);
+  renderBarChart(
+    refs.dailyChart,
+    stats.today.buckets,
+    (bucket) => bucket.count,
+    (bucket) => `${timeLabel(bucket.bucketStart)} ${bucket.count}`
+  );
+  renderBarChart(
+    refs.weeklyChart,
+    stats.week.days,
+    (day) => day.count,
+    (day) => `${day.date} ${day.count}`
+  );
+}
+
+function renderBarChart<T>(
+  container: HTMLElement,
+  items: T[],
+  countForItem: (item: T) => number,
+  labelForItem: (item: T) => string
+) {
+  const max = Math.max(1, ...items.map(countForItem));
+  container.replaceChildren(
+    ...items.map((item) => {
+      const count = countForItem(item);
+      const bar = document.createElement("span");
+      bar.style.height = `${Math.max(4, (count / max) * 100)}%`;
+      bar.dataset.empty = String(count === 0);
+      bar.setAttribute("aria-hidden", "true");
+      bar.title = labelForItem(item);
+      return bar;
+    })
+  );
+}
+
+async function loadInteractionStats() {
+  try {
+    const response = await fetch("/api/stats/interaction");
+    const body = (await response.json()) as { data?: InteractionStats };
+    if (body.data) {
+      interactionStats = body.data;
+      syncUi();
+    }
+  } catch {
+    refs.settingsState.textContent = "统计离线";
+  }
+}
+
+function queueSettingsPatch(patch: Partial<DeviceSettings>) {
+  if (settingsPatchTimer) {
+    window.clearTimeout(settingsPatchTimer);
+  }
+  settingsPatchTimer = window.setTimeout(() => {
+    void patchSettings(patch);
+  }, 260);
+}
+
+async function patchSettings(patch: Partial<DeviceSettings>) {
+  refs.settingsState.textContent = "保存中";
+  try {
+    const response = await fetch("/api/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch)
+    });
+    const body = (await response.json()) as { data?: DeviceSettings; error?: { message?: string } };
+    if (!response.ok) {
+      refs.settingsState.textContent = body.error?.message ?? "保存失败";
+      return;
+    }
+    if (body.data) {
+      settings = body.data;
+      syncUi();
+    }
+    refs.settingsState.textContent = "已保存";
+  } catch {
+    refs.settingsState.textContent = "保存失败";
+  }
 }
 
 function renderWeather(
@@ -399,9 +578,27 @@ function renderUrls(urls: string[]) {
 
 function vibrateForCurrentStrength() {
   const pet = snapshot?.pets[slot];
-  const strength = pet?.motor.strength ?? Number(refs.motorStrength.value) / 100;
+  const strength = pet?.motor.strength ?? settings.motorStrength;
   const duration = Math.round(35 + strength * 160);
   navigator.vibrate?.(duration);
+}
+
+function minutesToTimeInput(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+}
+
+function timeInputToMinutes(value: string) {
+  const [hours = "0", minutes = "0"] = value.split(":");
+  return clamp(Number(hours) * 60 + Number(minutes), 0, 1439);
+}
+
+function timeLabel(timestamp: number) {
+  return new Intl.DateTimeFormat("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(timestamp);
 }
 
 function wsUrl() {

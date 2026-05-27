@@ -1,6 +1,7 @@
 export function createRefs() {
   return {
     screen: byId<HTMLDivElement>("screen"),
+    screenModeIndicator: byId<HTMLDivElement>("screen-mode-indicator"),
     petStage: byId<HTMLDivElement>("pet-stage"),
     petGif: byId<HTMLImageElement>("pet-gif"),
     screenLocalBattery: byId<SVGPathElement>("screen-local-battery"),
@@ -15,6 +16,10 @@ export function createRefs() {
     screenPeerTemp: byId<HTMLElement>("screen-peer-temp"),
     hardwareButton: byId<HTMLButtonElement>("hardware-button"),
     statusChip: byId<HTMLSpanElement>("status-chip"),
+    dashboardTab: byId<HTMLButtonElement>("dashboard-tab"),
+    settingsTab: byId<HTMLButtonElement>("settings-tab"),
+    dashboardPage: byId<HTMLDivElement>("dashboard-page"),
+    settingsPage: byId<HTMLDivElement>("settings-page"),
     cityForm: byId<HTMLFormElement>("city-form"),
     peerCityForm: byId<HTMLFormElement>("peer-city-form"),
     localCityInput: byId<HTMLInputElement>("local-city-input"),
@@ -50,7 +55,19 @@ export function createRefs() {
     connectionCount: byId<HTMLElement>("connection-count"),
     localSlot: byId<HTMLElement>("local-slot"),
     peerSlot: byId<HTMLElement>("peer-slot"),
-    urlList: byId<HTMLDivElement>("url-list")
+    urlList: byId<HTMLDivElement>("url-list"),
+    dailyTotal: byId<HTMLElement>("daily-total"),
+    weeklyTotal: byId<HTMLElement>("weekly-total"),
+    weekTotal: byId<HTMLElement>("week-total"),
+    dailyChart: byId<HTMLDivElement>("daily-chart"),
+    weeklyChart: byId<HTMLDivElement>("weekly-chart"),
+    settingsState: byId<HTMLElement>("settings-state"),
+    sleepStartInput: byId<HTMLInputElement>("sleep-start-input"),
+    sleepEndInput: byId<HTMLInputElement>("sleep-end-input"),
+    sensorThresholdRange: byId<HTMLInputElement>("sensor-threshold-range"),
+    sensorThresholdValue: byId<HTMLElement>("sensor-threshold-value"),
+    motorDefaultRange: byId<HTMLInputElement>("motor-default-range"),
+    motorDefaultValue: byId<HTMLElement>("motor-default-value")
   };
 }
 

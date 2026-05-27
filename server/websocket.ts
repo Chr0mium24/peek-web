@@ -1,5 +1,6 @@
 import type { ServerWebSocket } from "bun";
 import { isDeviceSlot, type ClientMessage } from "../src/shared";
+import { recordInteraction } from "./database";
 import { handleButton, handleMotor, patchImu, pets, updateMoodFromImu } from "./pet-state";
 import { broadcastSnapshot, clients, snapshot } from "./session";
 import type { ClientData } from "./types";
@@ -34,6 +35,7 @@ export const websocketHandlers = {
 
     if (message.type === "button") {
       handleButton(message.slot, message.press);
+      recordInteraction(message.slot);
       broadcastSnapshot();
       return;
     }
@@ -55,4 +57,3 @@ export const websocketHandlers = {
     broadcastSnapshot();
   }
 };
-
