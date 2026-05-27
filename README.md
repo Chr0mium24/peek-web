@@ -32,3 +32,18 @@ PEEK_CITY=Shenzhen bun run start
 
 - `GET /api/session`: current pair snapshot.
 - `POST /api/config/city`: body `{ "city": "Shenzhen" }`; updates the backend weather city and broadcasts the new snapshot.
+
+## Structure
+
+- `server/index.ts`: Bun server entry, timers, WebSocket upgrade.
+- `server/routes.ts`: HTTP API routes.
+- `server/websocket.ts`: WebSocket message handling.
+- `server/pet-state.ts`: pair pet state, IMU, motor, battery behavior.
+- `server/weather.ts`: city lookup and weather refresh.
+- `server/static.ts`: production frontend serving.
+- `src/main.ts`: browser app wiring and event flow.
+- `src/template.ts`: HTML shell.
+- `src/dom.ts`: DOM references.
+- `src/display.ts`: UI formatting and display mapping.
+- `src/device.ts`: local client id and slot storage.
+- `src/icons.ts`: Lucide icon registry.
