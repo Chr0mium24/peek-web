@@ -5,15 +5,18 @@ import type { ServerWebSocket } from "bun";
 import {
   clamp,
   deviceSlots,
+  emptyBattery,
   emptyImu,
   emptyMotor,
+  emptyWeather,
   isDeviceSlot,
   otherSlot,
   type ClientMessage,
   type DeviceSlot,
   type ImuState,
   type PetDevice,
-  type SnapshotMessage
+  type SnapshotMessage,
+  type WeatherState
 } from "../src/shared";
 
 interface ClientData {
@@ -21,14 +24,36 @@ interface ClientData {
   slot: DeviceSlot | null;
 }
 
+interface GeocodingResult {
+  name: string;
+  country_code?: string;
+  latitude: number;
+  longitude: number;
+  timezone?: string;
+}
+
+interface GeocodingResponse {
+  results?: GeocodingResult[];
+}
+
+interface ForecastResponse {
+  current?: {
+    temperature_2m?: number;
+    weather_code?: number;
+  };
+}
+
 const port = Number(Bun.env.PORT ?? 3001);
 const distRoot = normalize(join(import.meta.dir, "..", "dist"));
 const clients = new Set<ServerWebSocket<ClientData>>();
+const defaultCity = Bun.env.PEEK_CITY ?? "Shanghai";
 
 const pets: Record<DeviceSlot, PetDevice> = {
   A: createPet("A", "Nemu"),
   B: createPet("B", "Mori")
 };
+
+let weather: WeatherState = emptyWeather(defaultCity);
 
 function createPet(slot: DeviceSlot, name: string): PetDevice {
   return {
@@ -40,6 +65,7 @@ function createPet(slot: DeviceSlot, name: string): PetDevice {
     lastAction: "睡觉中",
     imu: emptyImu(),
     motor: emptyMotor(),
+    battery: emptyBattery(slot === "A" ? 92 : 79),
     updatedAt: Date.now()
   };
 }
@@ -75,6 +101,7 @@ function snapshot(): SnapshotMessage {
     type: "snapshot",
     serverTime: Date.now(),
     pets,
+    weather,
     connections: connectionCounts(),
     lanUrls: lanUrls()
   };
@@ -85,6 +112,124 @@ function broadcastSnapshot() {
   for (const client of clients) {
     client.send(payload);
   }
+}
+
+function conditionFromCode(code: number | null): Pick<WeatherState, "condition" | "icon"> {
+  if (code === null) {
+    return { condition: "未知", icon: "unknown" };
+  }
+
+  if (code === 0) {
+    return { condition: "晴", icon: "sun" };
+  }
+
+  if ([1, 2, 3].includes(code)) {
+    return { condition: "多云", icon: "cloud" };
+  }
+
+  if ([45, 48].includes(code)) {
+    return { condition: "雾", icon: "fog" };
+  }
+
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
+    return { condition: "雨", icon: "rain" };
+  }
+
+  if ([71, 73, 75, 77, 85, 86].includes(code)) {
+    return { condition: "雪", icon: "snow" };
+  }
+
+  if ([95, 96, 99].includes(code)) {
+    return { condition: "雷雨", icon: "storm" };
+  }
+
+  return { condition: "天气", icon: "unknown" };
+}
+
+async function refreshWeather(city: string) {
+  const nextCity = city.trim();
+  if (nextCity.length < 2) {
+    throw new Error("城市名至少需要 2 个字符");
+  }
+
+  weather = {
+    ...weather,
+    city: nextCity,
+    displayName: nextCity,
+    status: "loading",
+    message: null
+  };
+  broadcastSnapshot();
+
+  const geocodingUrl = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  geocodingUrl.searchParams.set("name", nextCity);
+  geocodingUrl.searchParams.set("count", "1");
+  geocodingUrl.searchParams.set("language", "zh");
+  geocodingUrl.searchParams.set("format", "json");
+
+  const geocodingResponse = await fetch(geocodingUrl);
+  if (!geocodingResponse.ok) {
+    throw new Error(`城市查询失败：${geocodingResponse.status}`);
+  }
+
+  const geocoding = (await geocodingResponse.json()) as GeocodingResponse;
+  const location = geocoding.results?.[0];
+  if (!location) {
+    throw new Error(`没有找到城市：${nextCity}`);
+  }
+
+  const forecastUrl = new URL("https://api.open-meteo.com/v1/forecast");
+  forecastUrl.searchParams.set("latitude", String(location.latitude));
+  forecastUrl.searchParams.set("longitude", String(location.longitude));
+  forecastUrl.searchParams.set("current", "temperature_2m,weather_code");
+  forecastUrl.searchParams.set("timezone", location.timezone ?? "auto");
+  forecastUrl.searchParams.set("forecast_days", "1");
+
+  const forecastResponse = await fetch(forecastUrl);
+  if (!forecastResponse.ok) {
+    throw new Error(`天气查询失败：${forecastResponse.status}`);
+  }
+
+  const forecast = (await forecastResponse.json()) as ForecastResponse;
+  const temperatureC = forecast.current?.temperature_2m ?? null;
+  const weatherCode = forecast.current?.weather_code ?? null;
+  const condition = conditionFromCode(weatherCode);
+
+  weather = {
+    city: nextCity,
+    displayName: location.name,
+    country: location.country_code ?? "",
+    latitude: location.latitude,
+    longitude: location.longitude,
+    temperatureC,
+    weatherCode,
+    condition: condition.condition,
+    icon: condition.icon,
+    status: "ready",
+    message: null,
+    updatedAt: Date.now()
+  };
+  broadcastSnapshot();
+}
+
+async function tryRefreshWeather(city: string) {
+  try {
+    await refreshWeather(city);
+  } catch (error) {
+    weather = {
+      ...weather,
+      city,
+      status: "error",
+      message: error instanceof Error ? error.message : "天气更新失败"
+    };
+    broadcastSnapshot();
+  }
+}
+
+function drainBattery(slot: DeviceSlot, amount: number) {
+  const battery = pets[slot].battery;
+  battery.level = clamp(Number((battery.level - amount).toFixed(1)), 2, 100);
+  battery.updatedAt = Date.now();
 }
 
 function patchImu(current: ImuState, patch: Partial<ImuState>): ImuState {
@@ -138,6 +283,8 @@ function handleButton(slot: DeviceSlot, press: "short" | "long") {
   peer.motor.pulses += 1;
   peer.motor.lastPulseAt = now;
   peer.updatedAt = now;
+  drainBattery(slot, press === "long" ? 0.3 : 0.2);
+  drainBattery(otherSlot(slot), 0.1);
 }
 
 function clearExpiredMotorState() {
@@ -200,15 +347,65 @@ async function serveStatic(pathname: string) {
   );
 }
 
+async function handleCityConfig(req: Request) {
+  let body: unknown;
+
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json(
+      {
+        error: {
+          code: "INVALID_JSON",
+          message: "请求体需要是 JSON"
+        }
+      },
+      { status: 400 }
+    );
+  }
+
+  const city = typeof body === "object" && body && "city" in body ? String(body.city) : "";
+
+  try {
+    await refreshWeather(city);
+  } catch (error) {
+    weather = {
+      ...weather,
+      city,
+      status: "error",
+      message: error instanceof Error ? error.message : "天气更新失败"
+    };
+    broadcastSnapshot();
+
+    return Response.json(
+      {
+        error: {
+          code: "WEATHER_LOOKUP_FAILED",
+          message: weather.message
+        }
+      },
+      { status: 422 }
+    );
+  }
+
+  return Response.json({ data: snapshot() });
+}
+
+void tryRefreshWeather(defaultCity);
+
 setInterval(() => {
   clearExpiredMotorState();
   broadcastSnapshot();
 }, 1000);
 
+setInterval(() => {
+  void tryRefreshWeather(weather.city);
+}, 15 * 60 * 1000);
+
 Bun.serve<ClientData>({
   port,
   hostname: "0.0.0.0",
-  fetch(req, server) {
+  async fetch(req, server) {
     const url = new URL(req.url);
 
     if (url.pathname === "/ws") {
@@ -227,6 +424,10 @@ Bun.serve<ClientData>({
 
     if (url.pathname === "/api/session") {
       return Response.json({ data: snapshot() });
+    }
+
+    if (url.pathname === "/api/config/city" && req.method === "POST") {
+      return handleCityConfig(req);
     }
 
     return serveStatic(url.pathname);
@@ -279,6 +480,7 @@ Bun.serve<ClientData>({
         if (motor.active) {
           motor.pulses += 1;
           motor.lastPulseAt = Date.now();
+          drainBattery(message.slot, 0.1);
         }
         pets[message.slot].updatedAt = Date.now();
         broadcastSnapshot();
@@ -295,4 +497,3 @@ console.log(`Peek server listening on ${port}`);
 for (const url of lanUrls()) {
   console.log(url);
 }
-

@@ -22,6 +22,27 @@ export interface MotorState {
   lastPulseAt: number | null;
 }
 
+export interface BatteryState {
+  level: number;
+  charging: boolean;
+  updatedAt: number;
+}
+
+export interface WeatherState {
+  city: string;
+  displayName: string;
+  country: string;
+  latitude: number | null;
+  longitude: number | null;
+  temperatureC: number | null;
+  weatherCode: number | null;
+  condition: string;
+  icon: "sun" | "cloud" | "rain" | "storm" | "snow" | "fog" | "unknown";
+  status: "idle" | "loading" | "ready" | "error";
+  message: string | null;
+  updatedAt: number | null;
+}
+
 export interface PetDevice {
   slot: DeviceSlot;
   name: string;
@@ -31,6 +52,7 @@ export interface PetDevice {
   lastAction: string;
   imu: ImuState;
   motor: MotorState;
+  battery: BatteryState;
   updatedAt: number;
 }
 
@@ -38,6 +60,7 @@ export interface SnapshotMessage {
   type: "snapshot";
   serverTime: number;
   pets: Record<DeviceSlot, PetDevice>;
+  weather: WeatherState;
   connections: Record<DeviceSlot, number>;
   lanUrls: string[];
 }
@@ -94,6 +117,27 @@ export const emptyMotor = (): MotorState => ({
   lastPulseAt: null
 });
 
+export const emptyBattery = (level = 88): BatteryState => ({
+  level,
+  charging: false,
+  updatedAt: Date.now()
+});
+
+export const emptyWeather = (city = "Shanghai"): WeatherState => ({
+  city,
+  displayName: city,
+  country: "",
+  latitude: null,
+  longitude: null,
+  temperatureC: null,
+  weatherCode: null,
+  condition: "待更新",
+  icon: "unknown",
+  status: "idle",
+  message: null,
+  updatedAt: null
+});
+
 export const otherSlot = (slot: DeviceSlot): DeviceSlot => (slot === "A" ? "B" : "A");
 
 export const isDeviceSlot = (value: string): value is DeviceSlot =>
@@ -101,4 +145,3 @@ export const isDeviceSlot = (value: string): value is DeviceSlot =>
 
 export const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
-
