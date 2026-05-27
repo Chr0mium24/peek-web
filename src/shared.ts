@@ -1,0 +1,104 @@
+export type DeviceSlot = "A" | "B";
+
+export type PetMood = "sleeping" | "awake" | "happy" | "calling" | "remote";
+
+export type PressKind = "short" | "long";
+
+export interface ImuState {
+  pitch: number;
+  roll: number;
+  yaw: number;
+  ax: number;
+  ay: number;
+  az: number;
+  source: "manual" | "phone" | "idle";
+  updatedAt: number;
+}
+
+export interface MotorState {
+  strength: number;
+  active: boolean;
+  pulses: number;
+  lastPulseAt: number | null;
+}
+
+export interface PetDevice {
+  slot: DeviceSlot;
+  name: string;
+  wakeCountToday: number;
+  mood: PetMood;
+  lastWakeAt: number | null;
+  lastAction: string;
+  imu: ImuState;
+  motor: MotorState;
+  updatedAt: number;
+}
+
+export interface SnapshotMessage {
+  type: "snapshot";
+  serverTime: number;
+  pets: Record<DeviceSlot, PetDevice>;
+  connections: Record<DeviceSlot, number>;
+  lanUrls: string[];
+}
+
+export interface NoticeMessage {
+  type: "notice";
+  message: string;
+}
+
+export type ServerMessage = SnapshotMessage | NoticeMessage;
+
+export type ClientMessage =
+  | {
+      type: "hello";
+      slot: DeviceSlot;
+      clientId: string;
+      label?: string;
+    }
+  | {
+      type: "button";
+      slot: DeviceSlot;
+      press: PressKind;
+      at: number;
+    }
+  | {
+      type: "imu";
+      slot: DeviceSlot;
+      imu: Partial<ImuState>;
+    }
+  | {
+      type: "motor";
+      slot: DeviceSlot;
+      strength: number;
+      active?: boolean;
+    };
+
+export const deviceSlots: DeviceSlot[] = ["A", "B"];
+
+export const emptyImu = (): ImuState => ({
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  ax: 0,
+  ay: 0,
+  az: 1,
+  source: "idle",
+  updatedAt: Date.now()
+});
+
+export const emptyMotor = (): MotorState => ({
+  strength: 0.45,
+  active: false,
+  pulses: 0,
+  lastPulseAt: null
+});
+
+export const otherSlot = (slot: DeviceSlot): DeviceSlot => (slot === "A" ? "B" : "A");
+
+export const isDeviceSlot = (value: string): value is DeviceSlot =>
+  deviceSlots.includes(value as DeviceSlot);
+
+export const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max);
+
